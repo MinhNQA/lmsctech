@@ -1,0 +1,483 @@
+'use client';
+
+import {
+  ClassEnrollmentItemDto,
+  ClassStatus,
+  ClassWithDetailsDto,
+  CourseEntity,
+  QuizEntity,
+  QuizListItemDto,
+  QuizStatus,
+  UserRole,
+} from '@lms/shared';
+import {
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Copy,
+  Edit3,
+  Eye,
+  Loader2,
+  Lock,
+  Plus,
+  RefreshCw,
+  Send,
+  ShieldAlert,
+  Trash2,
+  UserPlus,
+} from 'lucide-react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  DuplicateQuizModal,
+  GrantExtraAttemptModal,
+  QuizFormModal,
+} from '@/components/assessments/QuizModals';
+import { EmptyState } from '@/components/shell/EmptyState';
+import { StatusBadge } from '@/components/shell/StatusBadge';
+import { useToast } from '@/components/shell/ToastProvider';
+import { useDataProvider } from '@/lib/data-provider/data-provider.context';
+import { ClientApiError } from '@/lib/data-provider/types';
+
+export default function LecturerClassQuizzesPage() {
+  const params = useParams<{ classId: string }>();
+  const classId = params?.classId ?? '';
+  const toast = useToast();
+  const { provider, currentUser, syncLocalCounts } = useDataProvider();
+
+  const [classInfo, setClassInfo] = useState<ClassWithDetailsDto | null>(null);
+  const [course, setCourse] = useState<CourseEntity | null>(null);
+  const [quizzes, setQuizzes] = useState<QuizListItemDto[]>([]);
+  const [enrollments, setEnrollments] = useState<ClassEnrollmentItemDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Modals
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingQuiz, setEditingQuiz] = useState<QuizEntity | null>(null);
+  const [editingAttemptCount, setEditingAttemptCount] = useState(0);
+  const [loadingQuizDetail, setLoadingQuizDetail] = useState(false);
+
+  const [dupTarget, setDupTarget] = useState<QuizListItemDto | null>(null);
+  const [grantTarget, setGrantTarget] = useState<QuizListItemDto | null>(null);
+
+  const canAccess =
+    currentUser?.role === UserRole.LECTURER ||
+    currentUser?.role === UserRole.ADMIN;
+
+  const fetchAll = useCallback(async () => {
+    if (!classId || !canAccess) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const [cls, quizList, enrList] = await Promise.all([
+        provider.classes.getById(classId),
+        provider.quizzes.list({ classId }),
+        provider.classes.listEnrollments(classId).catch(() => []),
+      ]);
+      setClassInfo(cls);
+      setQuizzes(quizList);
+      setEnrollments(enrList);
+      const crs = await provider.courses.getById(cls.courseId).catch(() => null);
+      setCourse(crs);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof ClientApiError
+          ? error.message
+          : 'Không thể tải danh sách bài kiểm tra của lớp.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [canAccess, classId, provider.classes, provider.courses, provider.quizzes]);
+
+  useEffect(() => {
+    void fetchAll();
+  }, [fetchAll]);
+
+  const handleOpenCreate = () => {
+    setEditingQuiz(null);
+    setEditingAttemptCount(0);
+    setFormOpen(true);
+  };
+
+  const handleOpenEdit = async (item: QuizListItemDto) => {
+    setLoadingQuizDetail(true);
+    try {
+      const full = await provider.quizzes.getById(item.id);
+      setEditingQuiz(full);
+      setEditingAttemptCount(item.attemptCountTotal);
+      setFormOpen(true);
+    } catch (error) {
+      toast.error(
+        error instanceof ClientApiError
+          ? error.message
+          : 'Không thể tải chi tiết bài kiểm tra.',
+      );
+    } finally {
+      setLoadingQuizDetail(false);
+    }
+  };
+
+  const handlePublish = async (item: QuizListItemDto) => {
+    if (
+      !window.confirm(
+        `Xuất bản Quiz "${item.title}" để sinh viên có thể làm bài khi đến giờ mở đề?`,
+      )
+    ) {
+      return;
+    }
+    try {
+      await provider.quizzes.publish(item.id);
+      syncLocalCounts();
+      toast.success(`Đã xuất bản bài kiểm tra "${item.title}".`);
+      void fetchAll();
+    } catch (error) {
+      toast.error(
+        error instanceof ClientApiError
+          ? error.message
+          : 'Không thể xuất bản bài kiểm tra.',
+      );
+    }
+  };
+
+  const handleDelete = async (item: QuizListItemDto) => {
+    if (
+      !window.confirm(
+        `Bạn có chắc chắn muốn xóa bài kiểm tra "${item.title}"?`,
+      )
+    ) {
+      return;
+    }
+    try {
+      await provider.quizzes.remove(item.id);
+      syncLocalCounts();
+      toast.success(`Đã xóa bài kiểm tra "${item.title}".`);
+      void fetchAll();
+    } catch (error) {
+      toast.error(
+        error instanceof ClientApiError
+          ? error.message
+          : 'Không thể xóa bài kiểm tra.',
+      );
+    }
+  };
+
+  if (currentUser && !canAccess) {
+    return (
+      <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-700">
+          <ShieldAlert className="h-7 w-7" />
+        </div>
+        <h2 className="mt-4 text-lg font-bold text-slate-900">
+          403 — Không có quyền truy cập
+        </h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Chỉ Giảng viên hoặc Admin mới được quản lý Quiz của lớp học phần (SCR-09).
+        </p>
+        <div className="mt-6">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2 rounded-lg bg-ptit-red-700 px-4 py-2 text-sm font-semibold text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Quay về Bảng điều khiển</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-12">
+        <Loader2 className="h-6 w-6 animate-spin text-ptit-red-700" />
+        <span className="ml-2 text-sm text-slate-600">
+          Đang tải danh sách Quiz lớp học...
+        </span>
+      </div>
+    );
+  }
+
+  if (errorMsg || !classInfo) {
+    return (
+      <EmptyState
+        title="Không tải được danh sách Quiz"
+        description={errorMsg ?? 'Không tìm thấy lớp học phần.'}
+        action={
+          <Link
+            href="/lecturer/classes"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Quay lại Lớp giảng dạy</span>
+          </Link>
+        }
+      />
+    );
+  }
+
+  const isClosed = classInfo.status === ClassStatus.CLOSED;
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <Link
+          href="/lecturer/classes"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-ptit-red-700 hover:underline"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Quay lại Lớp giảng dạy (SCR-08)</span>
+        </Link>
+
+        <div className="mt-3 flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-white">
+                {classInfo.code}
+              </span>
+              <StatusBadge
+                tone={isClosed ? 'neutral' : 'success'}
+                withDot
+                label={isClosed ? 'Đã đóng (CLOSED)' : 'Đang mở (OPEN)'}
+              />
+            </div>
+            <h2 className="mt-2 text-xl font-bold text-slate-900">
+              Quản lý Quiz — {classInfo.name}
+            </h2>
+            <p className="text-xs text-slate-600">
+              Khóa học: <strong>{classInfo.courseTitle}</strong> ·{' '}
+              {quizzes.length} bài kiểm tra
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void fetchAll()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Làm mới</span>
+            </button>
+            {!isClosed ? (
+              <button
+                type="button"
+                onClick={handleOpenCreate}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-ptit-red-800"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Tạo Quiz mới</span>
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {isClosed ? (
+          <div className="mt-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+            <Lock className="h-4 w-4 shrink-0 text-amber-700" />
+            <span>
+              <strong>Lớp đã đóng (BR-25):</strong> Chế độ chỉ xem, không thể tạo mới,
+              chỉnh sửa hoặc xuất bản Quiz.
+            </span>
+          </div>
+        ) : null}
+      </section>
+
+      {/* Quiz List */}
+      {quizzes.length === 0 ? (
+        <EmptyState
+          title="Chưa có bài kiểm tra Quiz nào"
+          description="Nhấn 'Tạo Quiz mới' để soạn thảo câu hỏi trực tiếp hoặc Import hàng loạt từ tệp CSV."
+          icon={<ClipboardCheck className="h-6 w-6" />}
+          action={
+            !isClosed ? (
+              <button
+                type="button"
+                onClick={handleOpenCreate}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Tạo Quiz đầu tiên</span>
+              </button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {quizzes.map((q) => {
+            const isDraft = q.status === QuizStatus.DRAFT;
+            const hasAttempts = q.attemptCountTotal > 0;
+            return (
+              <article
+                key={q.id}
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-ptit-red-200"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <StatusBadge tone="info" label={q.chapterTitle} />
+                    <div className="flex items-center gap-1.5">
+                      {hasAttempts ? (
+                        <StatusBadge
+                          tone="warning"
+                          label={`${q.attemptCountTotal} lượt làm (BR-12)`}
+                        />
+                      ) : null}
+                      <StatusBadge
+                        tone={isDraft ? 'neutral' : 'success'}
+                        withDot
+                        label={isDraft ? 'Bản nháp (DRAFT)' : 'Đã xuất bản'}
+                      />
+                    </div>
+                  </div>
+
+                  <h3 className="mt-2.5 text-base font-bold text-slate-900">
+                    {q.title}
+                  </h3>
+                  {q.description ? (
+                    <p className="mt-1 line-clamp-2 text-xs text-slate-600">
+                      {q.description}
+                    </p>
+                  ) : null}
+
+                  <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600">
+                    <p className="flex items-center gap-1.5">
+                      <ClipboardCheck className="h-3.5 w-3.5 text-ptit-red-700" />
+                      <span>
+                        <strong>{q.questionCount}</strong> câu hỏi
+                      </span>
+                    </p>
+                    <p className="flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5 text-ptit-red-700" />
+                      <span>
+                        <strong>{q.durationMin}</strong> phút ·{' '}
+                        {q.maxAttempts === null
+                          ? 'Không giới hạn lượt'
+                          : `${q.maxAttempts} lượt`}
+                      </span>
+                    </p>
+                    <p className="col-span-2 flex items-center gap-1.5 text-[11px]">
+                      <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <span>
+                        {new Date(q.openAt).toLocaleString('vi-VN')} →{' '}
+                        {new Date(q.closeAt).toLocaleString('vi-VN')}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                  <Link
+                    href={`/lecturer/classes/${classId}/quizzes/${q.id}/preview`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <Eye className="h-3.5 w-3.5 text-ptit-red-700" />
+                    <span>Xem trước (SCR-10)</span>
+                  </Link>
+
+                  {!isClosed && isDraft ? (
+                    <button
+                      type="button"
+                      onClick={() => void handlePublish(q)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>Xuất bản</span>
+                    </button>
+                  ) : null}
+
+                  {!isClosed ? (
+                    <button
+                      type="button"
+                      disabled={loadingQuizDetail}
+                      onClick={() => void handleOpenEdit(q)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-ptit-red-200 bg-ptit-red-50/60 px-2.5 py-1.5 text-xs font-semibold text-ptit-red-800 hover:bg-ptit-red-100 disabled:opacity-50"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      <span>{hasAttempts ? 'Sửa đáp án (BR-12)' : 'Chỉnh sửa'}</span>
+                    </button>
+                  ) : null}
+
+                  {!isClosed ? (
+                    <button
+                      type="button"
+                      onClick={() => setDupTarget(q)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Nhân bản</span>
+                    </button>
+                  ) : null}
+
+                  {!isClosed ? (
+                    <button
+                      type="button"
+                      onClick={() => setGrantTarget(q)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-semibold text-sky-800 hover:bg-sky-100"
+                    >
+                      <UserPlus className="h-3.5 w-3.5" />
+                      <span>Cấp thêm lượt</span>
+                    </button>
+                  ) : null}
+
+                  {!isClosed && !hasAttempts ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(q)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Xóa</span>
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Create / Edit Quiz Modal */}
+      <QuizFormModal
+        open={formOpen}
+        classId={classId}
+        chapters={course?.chapters ?? []}
+        editingQuiz={editingQuiz}
+        attemptCountTotal={editingAttemptCount}
+        onClose={() => setFormOpen(false)}
+        onSuccess={() => void fetchAll()}
+      />
+
+      {/* Duplicate Modal */}
+      {dupTarget ? (
+        <DuplicateQuizModal
+          open={Boolean(dupTarget)}
+          quizId={dupTarget.id}
+          quizTitle={dupTarget.title}
+          currentClassId={classId}
+          onClose={() => setDupTarget(null)}
+          onSuccess={() => void fetchAll()}
+        />
+      ) : null}
+
+      {/* Grant Extra Attempt Modal */}
+      {grantTarget ? (
+        <GrantExtraAttemptModal
+          open={Boolean(grantTarget)}
+          quizId={grantTarget.id}
+          quizTitle={grantTarget.title}
+          enrollments={enrollments}
+          onClose={() => setGrantTarget(null)}
+          onSuccess={() => void fetchAll()}
+        />
+      ) : null}
+    </div>
+  );
+}

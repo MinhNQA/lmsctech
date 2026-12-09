@@ -1,0 +1,21 @@
+{
+  "name": "lms-ctech",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "build:shared": "npm --workspace=@lms/shared run build",
+    "build:api": "npm --workspace=@lms/api run build",
+    "build:web": "npm --workspace=@lms/web run build",
+    "build": "npm run build:shared && npm run build:api && npm run build:web",
+    "typecheck": "npm --workspace=@lms/shared run typecheck && npm --workspace=@lms/api run typecheck && npm --workspace=@lms/web run typecheck",
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "npm --workspace=@lms/api run start:dev",
+    "dev:web": "npm --workspace=@lms/web run dev",
+    "test:api": "npm --workspace=@lms/api run test"
+  }
+}
