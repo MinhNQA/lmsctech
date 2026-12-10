@@ -22,13 +22,11 @@ const config: Config = {
       },
       fontFamily: {
         sans: [
-          'Segoe UI',
+          'var(--font-be-vietnam-pro)',
           '-apple-system',
           'BlinkMacSystemFont',
+          'Segoe UI',
           'Roboto',
-          'Helvetica Neue',
-          'Arial',
-          'Noto Sans',
           'sans-serif',
         ],
       },
