@@ -35,7 +35,7 @@ export class AppController {
         health: '/api/health',
         systemState: '/api/system/state',
         authLogin: '/api/auth/login',
-        webApp: 'http://localhost:3000/auth/login',
+        webApp: '/auth/login',
       },
     };
   }

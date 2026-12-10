@@ -2,11 +2,11 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import * as express from 'express';
 import * as fs from 'node:fs';
-import * as path from 'node:path';
 import 'reflect-metadata';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { StateVersionInterceptor } from './common/interceptors/state-version.interceptor';
+import { resolveUploadRoot } from './common/storage/upload-dir.util';
 import { PersistenceRouterService } from './database/persistence-router.service';
 
 async function bootstrap(): Promise<void> {
@@ -16,10 +16,19 @@ async function bootstrap(): Promise<void> {
   app.setGlobalPrefix('api');
 
   const rawCorsOrigin = process.env.CORS_ORIGIN || 'http://localhost:3000';
-  const corsOrigins = rawCorsOrigin
+  const configuredOrigins = rawCorsOrigin
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+  const vercelOrigins = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]
+    .map((host) => host?.trim())
+    .filter((host): host is string => Boolean(host))
+    .map((host) => (host.startsWith('http') ? host : `https://${host}`));
+  const corsOrigins = Array.from(new Set([...configuredOrigins, ...vercelOrigins]));
 
   app.enableCors({
     origin: corsOrigins,
@@ -40,10 +49,7 @@ async function bootstrap(): Promise<void> {
   const persistence = app.get(PersistenceRouterService);
   app.useGlobalInterceptors(new StateVersionInterceptor(persistence));
 
-  const uploadDir =
-    process.env.UPLOAD_DIR && process.env.UPLOAD_DIR.trim()
-      ? path.resolve(process.env.UPLOAD_DIR.trim())
-      : path.resolve(process.cwd(), 'uploads');
+  const uploadDir = resolveUploadRoot();
   fs.mkdirSync(uploadDir, { recursive: true });
   app.use('/uploads', express.static(uploadDir));
   app.use('/api/uploads', express.static(uploadDir));

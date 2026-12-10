@@ -256,7 +256,17 @@ export function resolveApiAssetUrl(rawUrl: string): string {
   if (/^https?:\/\//i.test(rawUrl) || rawUrl.startsWith('blob:')) {
     return rawUrl;
   }
-  const origin = getApiBaseUrl().replace(/\/api\/?$/, '');
+  const baseUrl = getApiBaseUrl();
+  if (rawUrl.startsWith('/uploads/')) {
+    return `${baseUrl}${rawUrl}`;
+  }
+  if (
+    baseUrl.length > 0 &&
+    (rawUrl === baseUrl || rawUrl.startsWith(`${baseUrl}/`))
+  ) {
+    return rawUrl;
+  }
+  const origin = baseUrl.replace(/\/api\/?$/, '');
   return rawUrl.startsWith('/') ? `${origin}${rawUrl}` : `${origin}/${rawUrl}`;
 }
 

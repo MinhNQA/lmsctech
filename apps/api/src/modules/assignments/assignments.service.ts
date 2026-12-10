@@ -27,6 +27,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, extname, resolve } from 'node:path';
+import { resolveUploadRoot } from '../../common/storage/upload-dir.util';
 import { validateSubmissionFile } from '../../common/utils/file-validation.util';
 import { PersistenceRouterService } from '../../database/persistence-router.service';
 import { AuditService } from '../audit/audit.service';
@@ -51,11 +52,7 @@ export class AssignmentsService {
   ) {}
 
   private getSubmissionsDir(): string {
-    const uploadRoot =
-      process.env.UPLOAD_DIR && process.env.UPLOAD_DIR.trim()
-        ? resolve(process.env.UPLOAD_DIR.trim())
-        : resolve(process.cwd(), 'uploads');
-    return resolve(uploadRoot, 'submissions');
+    return resolve(resolveUploadRoot(), 'submissions');
   }
 
   private buildSafeSubmissionFilename(

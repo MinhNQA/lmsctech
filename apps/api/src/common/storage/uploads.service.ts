@@ -2,6 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import { resolveUploadRoot } from './upload-dir.util';
 
 export type UploadFolder = 'materials' | 'supplements' | 'samples';
 
@@ -57,10 +58,7 @@ export class UploadsService implements OnModuleInit {
   private readonly uploadRoot: string;
 
   constructor() {
-    this.uploadRoot =
-      process.env.UPLOAD_DIR && process.env.UPLOAD_DIR.trim()
-        ? path.resolve(process.env.UPLOAD_DIR.trim())
-        : path.resolve(process.cwd(), 'uploads');
+    this.uploadRoot = resolveUploadRoot();
   }
 
   async onModuleInit(): Promise<void> {

@@ -14,14 +14,25 @@ export interface HttpResponseEnvelope<T> {
   stateVersion: number | null;
 }
 
-const DEFAULT_API_BASE_URL = 'http://localhost:4000/api';
+const DEFAULT_SERVER_API_BASE_URL = 'http://localhost:4000/api';
+const DEFAULT_BROWSER_API_BASE_URL = '/api';
 
 export function getApiBaseUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_API_URL;
-  return (configured && configured.trim().length > 0
-    ? configured.trim()
-    : DEFAULT_API_BASE_URL
-  ).replace(/\/+$/, '');
+  if (typeof window === 'undefined') {
+    const boundApiUrl = process.env.API_URL?.trim();
+    if (boundApiUrl) {
+      return new URL('/api', boundApiUrl).toString().replace(/\/+$/, '');
+    }
+    const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
+    return configured
+      ? configured.replace(/\/+$/, '')
+      : DEFAULT_SERVER_API_BASE_URL;
+  }
+
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
+  return configured
+    ? configured.replace(/\/+$/, '')
+    : DEFAULT_BROWSER_API_BASE_URL;
 }
 
 const CODE_VI_MESSAGES: Record<string, string> = {
@@ -123,7 +134,7 @@ function isAuthRefreshSkipPath(normalizedPath: string): boolean {
 }
 
 export class HttpClient {
-  private readonly baseUrl: string;
+  private readonly explicitBaseUrl?: string;
   private onStateVersion?: (version: number) => void;
   private authTokenProvider?: () => string | null;
   private unauthorizedHandler?: () => Promise<string | null>;
@@ -135,10 +146,15 @@ export class HttpClient {
     authTokenProvider?: () => string | null;
     unauthorizedHandler?: () => Promise<string | null>;
   }) {
-    this.baseUrl = (options?.baseUrl || getApiBaseUrl()).replace(/\/+$/, '');
+    const trimmed = options?.baseUrl?.trim();
+    this.explicitBaseUrl = trimmed ? trimmed.replace(/\/+$/, '') : undefined;
     this.onStateVersion = options?.onStateVersion;
     this.authTokenProvider = options?.authTokenProvider;
     this.unauthorizedHandler = options?.unauthorizedHandler;
+  }
+
+  private getBaseUrl(): string {
+    return this.explicitBaseUrl ?? getApiBaseUrl();
   }
 
   public setStateVersionListener(listener: (version: number) => void): void {
@@ -228,9 +244,13 @@ export class HttpClient {
     fallbackFilename = 'tai-lieu',
   ): Promise<{ kind: 'blob'; blob: Blob; filename: string } | { kind: 'json'; data: unknown }> {
     const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-    const url = normalizedPath.startsWith('http')
-      ? normalizedPath
-      : `${this.baseUrl}${normalizedPath}`;
+    const baseUrl = this.getBaseUrl();
+    const url =
+      /^https?:\/\//i.test(normalizedPath) ||
+      (baseUrl.length > 0 &&
+        (normalizedPath === baseUrl || normalizedPath.startsWith(`${baseUrl}/`)))
+        ? normalizedPath
+        : `${baseUrl}${normalizedPath}`;
 
     const runFetch = async (overrideToken?: string): Promise<Response> => {
       const headers: Record<string, string> = {};
@@ -314,7 +334,7 @@ export class HttpClient {
     },
     hasRetried = false,
   ): Promise<HttpResponseEnvelope<T>> {
-    const url = `${this.baseUrl}${normalizedPath}`;
+    const url = `${this.getBaseUrl()}${normalizedPath}`;
     const headers: Record<string, string> = { ...init.headers };
 
     if (!headers['Authorization'] && this.authTokenProvider) {

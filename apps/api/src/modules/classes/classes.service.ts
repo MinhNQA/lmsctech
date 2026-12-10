@@ -32,6 +32,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
+import { resolveUploadRoot } from '../../common/storage/upload-dir.util';
 import { validateSupplementFile } from '../../common/utils/file-validation.util';
 import { computeChapterWatchSummary } from '../../common/utils/video-intervals.util';
 import { PersistenceRouterService } from '../../database/persistence-router.service';
@@ -41,10 +42,7 @@ export class ClassesService {
   constructor(private readonly persistence: PersistenceRouterService) {}
 
   private getSupplementsDir(): string {
-    return resolve(
-      process.env.UPLOAD_DIR || resolve(process.cwd(), 'uploads'),
-      'supplements',
-    );
+    return resolve(resolveUploadRoot(), 'supplements');
   }
 
   private async findClassOrThrow(classId: string): Promise<ClassEntity> {

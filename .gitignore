@@ -8,3 +8,4 @@ uploads/
 *.log
 tsconfig.tsbuildinfo
 coverage/
+.vercel/

@@ -13,6 +13,10 @@ const procs = [
   {
     label: '[WEB]',
     args: ['--workspace=@lms/web', 'run', 'dev'],
+    extraEnv: {
+      NEXT_PUBLIC_API_URL:
+        process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api',
+    },
   },
 ];
 
@@ -57,7 +61,7 @@ function shutdown(exitCode = 0) {
 for (const proc of procs) {
   const child = spawn(npmBin, proc.args, {
     cwd: rootDir,
-    env: process.env,
+    env: { ...process.env, ...(proc.extraEnv ?? {}) },
     stdio: ['ignore', 'pipe', 'pipe'],
     shell: process.platform === 'win32',
   });
