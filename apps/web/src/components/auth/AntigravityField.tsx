@@ -2,148 +2,56 @@
 
 import React, { useEffect, useRef } from 'react';
 
-type ParticleShape = 'capsule' | 'circle';
+const COLORS = ['#4285F4', '#EA4335', '#FBBC05', '#34A853'] as const;
+const COUNT = 140;
+const HALO_R2 = 280 * 280;
+const REPEL_R = 95;
+const REPEL_R2 = REPEL_R * REPEL_R;
 
-interface Particle {
-  shape: ParticleShape;
-  orbitAngle: number;
-  spreadDist: number;
-  jitterX: number;
-  jitterY: number;
-  originX: number;
-  originY: number;
+interface Fleck {
+  nx: number;
+  ny: number;
+  ox: number;
+  oy: number;
   x: number;
   y: number;
-  vx: number;
-  vy: number;
-  baseAngle: number;
-  angle: number;
-  angularVel: number;
-  spinDir: number;
-  idlePhase: number;
-  width: number;
-  height: number;
-  radius: number;
-  color: string;
-  alpha: number;
+  dx: number;
+  dy: number;
+  colorIdx: number;
 }
 
-const GOOGLE_PALETTE = [
-  '#4285F4', // Blue
-  '#EA4335', // Red
-  '#FBBC05', // Yellow
-  '#34A853', // Green
-  '#8AB4F8', // Soft Blue
-] as const;
-
-const REPULSION_RADIUS = 150;
-const REPULSION_STRENGTH = 3.8;
-const SPRING_K = 0.04;
-const DAMPING = 0.86;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
+function hash(i: number, salt: number): number {
+  const s = Math.sin((i + 1) * 12.9898 + salt * 78.233) * 43758.5453;
+  return s - Math.floor(s);
 }
 
-function seededUnit(index: number, salt: number): number {
-  const v = Math.sin((index + 1) * 12.9898 + salt * 78.233) * 43758.5453;
-  return v - Math.floor(v);
-}
+function buildFlecks(): Fleck[] {
+  const out: Fleck[] = [];
+  for (let i = 0; i < COUNT; i += 1) {
+    // Keep center calm for the sign-in card
+    let nx = hash(i, 1);
+    let ny = hash(i, 2);
+    if (Math.abs(nx - 0.5) < 0.16 && Math.abs(ny - 0.5) < 0.24) {
+      nx = nx < 0.5 ? nx - 0.19 : nx + 0.19;
+    }
+    const a = hash(i, 3) * Math.PI * 2;
+    const len = 1.6 + hash(i, 4) * 2.0;
+    const r = hash(i, 5);
+    const colorIdx = r < 0.55 ? 0 : r < 0.7 ? 1 : r < 0.85 ? 2 : 3;
 
-function computeParticleCount(width: number, height: number): number {
-  return clamp(Math.round((width * height) / 6800), 160, 220);
-}
-
-function computeOrigin(
-  p: Pick<Particle, 'orbitAngle' | 'spreadDist' | 'jitterX' | 'jitterY'>,
-  width: number,
-  height: number,
-): { originX: number; originY: number } {
-  const cx = width * 0.5;
-  const cy = height * 0.5;
-  const rx = Math.min(width * 0.24, 260);
-  const ry = Math.min(height * 0.28, 220);
-
-  // Gracefully scale outer spread slightly on very narrow screens so the ring stays visible
-  const spreadScale = width < 640 ? Math.max(0.55, width / 640) : 1;
-  const effectiveSpread = p.spreadDist * spreadScale;
-
-  const cosA = Math.cos(p.orbitAngle);
-  const sinA = Math.sin(p.orbitAngle);
-
-  const originX = cx + cosA * (rx + effectiveSpread) + p.jitterX * spreadScale;
-  const originY = cy + sinA * (ry + effectiveSpread) + p.jitterY * spreadScale;
-
-  return { originX, originY };
-}
-
-function createParticles(count: number, width: number, height: number): Particle[] {
-  const particles: Particle[] = [];
-
-  for (let i = 0; i < count; i += 1) {
-    const orbitAngle =
-      (i / count) * Math.PI * 2 + (seededUnit(i, 1) - 0.5) * 0.28;
-    const spreadDist = 160 + seededUnit(i, 2) * 80; // +160px to +240px outward
-    const jitterX = (seededUnit(i, 3) - 0.5) * 34;
-    const jitterY = (seededUnit(i, 4) - 0.5) * 34;
-
-    const { originX, originY } = computeOrigin(
-      { orbitAngle, spreadDist, jitterX, jitterY },
-      width,
-      height,
-    );
-
-    const isCapsule = seededUnit(i, 5) < 0.7;
-    const baseAngle =
-      orbitAngle + Math.PI * 0.5 + (seededUnit(i, 6) - 0.5) * 1.1;
-
-    particles.push({
-      shape: isCapsule ? 'capsule' : 'circle',
-      orbitAngle,
-      spreadDist,
-      jitterX,
-      jitterY,
-      originX,
-      originY,
-      x: originX,
-      y: originY,
-      vx: 0,
-      vy: 0,
-      baseAngle,
-      angle: baseAngle,
-      angularVel: 0,
-      spinDir: seededUnit(i, 7) >= 0.5 ? 1 : -1,
-      idlePhase: seededUnit(i, 8) * Math.PI * 2,
-      width: 8 + seededUnit(i, 9) * 6, // 8-14px
-      height: 3 + seededUnit(i, 10) * 1.5, // 3-4.5px
-      radius: 2 + seededUnit(i, 11) * 1.5, // 2-3.5px
-      color: GOOGLE_PALETTE[Math.floor(seededUnit(i, 12) * GOOGLE_PALETTE.length)],
-      alpha: 0.75 + seededUnit(i, 13) * 0.2, // 0.75-0.95
+    out.push({
+      nx,
+      ny,
+      ox: 0,
+      oy: 0,
+      x: 0,
+      y: 0,
+      dx: Math.cos(a) * len,
+      dy: Math.sin(a) * len,
+      colorIdx,
     });
   }
-
-  return particles;
-}
-
-function drawCapsule(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-): void {
-  const r = h * 0.5;
-  const x = -w * 0.5;
-  const y = -h * 0.5;
-
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.arcTo(x + w, y, x + w, y + r, r);
-  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
-  ctx.lineTo(x + r, y + h);
-  ctx.arcTo(x, y + h, x, y + h - r, r);
-  ctx.arcTo(x, y, x + r, y, r);
-  ctx.closePath();
-  ctx.fill();
+  return out;
 }
 
 export function AntigravityField() {
@@ -158,195 +66,171 @@ export function AntigravityField() {
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let reducedMotion = motionQuery.matches;
 
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    let particles = createParticles(
-      computeParticleCount(width, height),
-      width,
-      height,
-    );
-
-    const mouse = {
-      x: width * 0.5,
-      y: height * 0.5,
-      active: false,
-    };
-
+    const flecks = buildFlecks();
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    let mx = w * 0.5;
+    let my = h * 0.5;
+    let hx = mx;
+    let hy = my;
+    let active = false;
     let rafId = 0;
-    let lastTimestamp = performance.now();
 
-    const configureCanvas = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      const dpr = window.devicePixelRatio || 1;
-
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+    const syncSize = () => {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
 
-    const renderParticles = () => {
-      ctx.clearRect(0, 0, width, height);
-
-      for (let i = 0; i < particles.length; i += 1) {
-        const p = particles[i];
-        ctx.globalAlpha = p.alpha;
-        ctx.fillStyle = p.color;
-
-        if (p.shape === 'capsule') {
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.angle);
-          drawCapsule(ctx, p.width, p.height);
-          ctx.restore();
-        } else {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fill();
+      for (let i = 0; i < flecks.length; i += 1) {
+        const f = flecks[i];
+        f.ox = f.nx * w;
+        f.oy = f.ny * h;
+        if (f.x === 0 && f.y === 0) {
+          f.x = f.ox;
+          f.y = f.oy;
         }
       }
+    };
 
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 1.65;
+
+      // Pass 1: whisper-faint resting flecks outside cursor halo (4 batched strokes)
+      ctx.globalAlpha = 0.14;
+      for (let c = 0; c < 4; c += 1) {
+        ctx.strokeStyle = COLORS[c];
+        ctx.beginPath();
+        for (let i = 0; i < flecks.length; i += 1) {
+          const f = flecks[i];
+          if (f.colorIdx !== c) continue;
+          const d2 = (f.x - hx) * (f.x - hx) + (f.y - hy) * (f.y - hy);
+          if (active && d2 < HALO_R2) continue;
+          ctx.moveTo(f.x, f.y);
+          ctx.lineTo(f.x + f.dx, f.y + f.dy);
+        }
+        ctx.stroke();
+      }
+
+      // Pass 2: illuminated flecks inside cursor halo (4 batched strokes)
+      if (active) {
+        ctx.globalAlpha = 0.85;
+        for (let c = 0; c < 4; c += 1) {
+          ctx.strokeStyle = COLORS[c];
+          ctx.beginPath();
+          for (let i = 0; i < flecks.length; i += 1) {
+            const f = flecks[i];
+            if (f.colorIdx !== c) continue;
+            const d2 = (f.x - hx) * (f.x - hx) + (f.y - hy) * (f.y - hy);
+            if (d2 >= HALO_R2) continue;
+            ctx.moveTo(f.x, f.y);
+            ctx.lineTo(f.x + f.dx, f.y + f.dy);
+          }
+          ctx.stroke();
+        }
+      }
       ctx.globalAlpha = 1;
     };
 
-    const stepPhysics = (now: number) => {
-      const dtSec = Math.min((now - lastTimestamp) / 1000, 0.05);
-      lastTimestamp = now;
-      const step = clamp(dtSec * 60, 0.25, 2);
-      const timeSec = now * 0.001;
-
-      for (let i = 0; i < particles.length; i += 1) {
-        const p = particles[i];
-
-        // 1. Ambient zero-gravity float (+/- 4px)
-        const targetX = p.originX + Math.sin(timeSec + p.idlePhase) * 4;
-        const targetY = p.originY + Math.cos(timeSec + p.idlePhase) * 4;
-
-        // 2. Radial cursor repulsion within 150px
-        if (mouse.active) {
-          const dx = p.x - mouse.x;
-          const dy = p.y - mouse.y;
-          const d = Math.hypot(dx, dy);
-
-          if (d < REPULSION_RADIUS && d > 0.001) {
-            const force = Math.pow(
-              (REPULSION_RADIUS - d) / REPULSION_RADIUS,
-              1.5,
-            );
-            p.vx += (dx / d) * force * REPULSION_STRENGTH * step;
-            p.vy += (dy / d) * force * REPULSION_STRENGTH * step;
-
-            if (p.shape === 'capsule') {
-              p.angularVel += p.spinDir * force * 0.09 * step;
-            }
-          }
-        }
-
-        // 3. Elastic spring return & zero-gravity fluid damping
-        p.vx += (targetX - p.x) * SPRING_K * step;
-        p.vy += (targetY - p.y) * SPRING_K * step;
-
-        const dampFactor = Math.pow(DAMPING, step);
-        p.vx *= dampFactor;
-        p.vy *= dampFactor;
-
-        p.x += p.vx * step;
-        p.y += p.vy * step;
-
-        if (p.shape === 'capsule') {
-          const angleDiff = Math.atan2(
-            Math.sin(p.baseAngle - p.angle),
-            Math.cos(p.baseAngle - p.angle),
-          );
-          p.angularVel += angleDiff * 0.015 * step;
-          p.angularVel *= Math.pow(0.9, step);
-          p.angle += p.angularVel * step;
-        }
-      }
-    };
-
-    const tick = (now: number) => {
+    const tick = () => {
+      rafId = 0;
       if (reducedMotion) return;
-      stepPhysics(now);
-      renderParticles();
-      rafId = window.requestAnimationFrame(tick);
-    };
 
-    const handleMouseMove = (event: MouseEvent) => {
-      mouse.x = event.clientX;
-      mouse.y = event.clientY;
-      mouse.active = true;
-    };
+      hx += (mx - hx) * 0.12;
+      hy += (my - hy) * 0.12;
 
-    const handleMouseLeave = () => {
-      mouse.active = false;
-    };
+      let moving = Math.abs(mx - hx) > 0.25 || Math.abs(my - hy) > 0.25;
 
-    const handleResize = () => {
-      configureCanvas();
-      const targetCount = computeParticleCount(width, height);
+      for (let i = 0; i < flecks.length; i += 1) {
+        const f = flecks[i];
+        let tx = f.ox;
+        let ty = f.oy;
 
-      if (Math.abs(targetCount - particles.length) > 16) {
-        particles = createParticles(targetCount, width, height);
-      } else {
-        for (let i = 0; i < particles.length; i += 1) {
-          const p = particles[i];
-          const nextOrigin = computeOrigin(p, width, height);
-          p.originX = nextOrigin.originX;
-          p.originY = nextOrigin.originY;
-          if (reducedMotion) {
-            p.x = nextOrigin.originX;
-            p.y = nextOrigin.originY;
+        if (active) {
+          const rx = f.ox - hx;
+          const ry = f.oy - hy;
+          const d2 = rx * rx + ry * ry;
+          if (d2 < REPEL_R2 && d2 > 1) {
+            const d = Math.sqrt(d2);
+            const push = ((REPEL_R - d) / REPEL_R) * 26;
+            tx += (rx / d) * push;
+            ty += (ry / d) * push;
           }
         }
-      }
 
-      if (reducedMotion) {
-        renderParticles();
-      }
-    };
-
-    const handleMotionChange = (event: MediaQueryListEvent) => {
-      reducedMotion = event.matches;
-      window.cancelAnimationFrame(rafId);
-
-      if (reducedMotion) {
-        for (let i = 0; i < particles.length; i += 1) {
-          const p = particles[i];
-          p.x = p.originX;
-          p.y = p.originY;
-          p.vx = 0;
-          p.vy = 0;
-          p.angle = p.baseAngle;
-          p.angularVel = 0;
+        const sx = (tx - f.x) * 0.14;
+        const sy = (ty - f.y) * 0.14;
+        f.x += sx;
+        f.y += sy;
+        if (Math.abs(sx) > 0.15 || Math.abs(sy) > 0.15) {
+          moving = true;
         }
-        renderParticles();
-      } else {
-        lastTimestamp = performance.now();
+      }
+
+      draw();
+      if (moving) {
         rafId = window.requestAnimationFrame(tick);
       }
     };
 
-    configureCanvas();
-    renderParticles();
-    if (!reducedMotion) {
-      lastTimestamp = performance.now();
-      rafId = window.requestAnimationFrame(tick);
-    }
+    const wake = () => {
+      if (!reducedMotion && rafId === 0) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
 
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    window.addEventListener('mouseleave', handleMouseLeave);
-    window.addEventListener('resize', handleResize);
-    motionQuery.addEventListener('change', handleMotionChange);
+    const onMove = (e: MouseEvent) => {
+      mx = e.clientX;
+      my = e.clientY;
+      active = true;
+      wake();
+    };
+
+    const onLeave = () => {
+      active = false;
+      mx = w * 0.5;
+      my = h * 0.5;
+      wake();
+    };
+
+    const onResize = () => {
+      syncSize();
+      draw();
+    };
+
+    const onMotion = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (reducedMotion) {
+        for (let i = 0; i < flecks.length; i += 1) {
+          flecks[i].x = flecks[i].ox;
+          flecks[i].y = flecks[i].oy;
+        }
+        draw();
+      }
+    };
+
+    syncSize();
+    draw();
+
+    window.addEventListener('mousemove', onMove, { passive: true });
+    window.addEventListener('mouseleave', onLeave);
+    window.addEventListener('resize', onResize);
+    motionQuery.addEventListener('change', onMotion);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
-      window.removeEventListener('resize', handleResize);
-      motionQuery.removeEventListener('change', handleMotionChange);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('resize', onResize);
+      motionQuery.removeEventListener('change', onMotion);
     };
   }, []);
 
@@ -354,7 +238,7 @@ export function AntigravityField() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+      className="pointer-events-none fixed inset-0 z-0 h-full w-full bg-white"
     />
   );
 }
