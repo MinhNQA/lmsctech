@@ -31,36 +31,51 @@ interface LoginErrorBanner {
   lockedUntil?: string;
 }
 
-function CTechMark() {
+function AntigravityPrismMark() {
   return (
     <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
       fill="none"
       aria-hidden="true"
-      className="h-6 w-6 shrink-0"
+      className="mx-auto h-8 w-8"
     >
-      <defs>
-        <linearGradient id="ctech-arch" x1="2" y1="19" x2="22" y2="5" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#2563EB" />
-          <stop offset="38%" stopColor="#7C3AED" />
-          <stop offset="72%" stopColor="#E11D48" />
-          <stop offset="100%" stopColor="#F59E0B" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M4.5 18.5C6.8 11.2 9.4 5.5 12 5.5C14.6 5.5 17.2 11.2 19.5 18.5"
-        stroke="url(#ctech-arch)"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+      <rect
+        x="11"
+        y="4"
+        width="10"
+        height="10"
+        rx="3"
+        transform="rotate(45 16 9)"
+        fill="#4285F4"
       />
-      <path
-        d="M7.75 15.25C9.45 13.7 10.95 13 12 13C13.05 13 14.55 13.7 16.25 15.25"
-        stroke="url(#ctech-arch)"
-        strokeWidth="2.1"
-        strokeLinecap="round"
+      <rect
+        x="18"
+        y="11"
+        width="10"
+        height="10"
+        rx="3"
+        transform="rotate(45 23 16)"
+        fill="#34A853"
+      />
+      <rect
+        x="11"
+        y="18"
+        width="10"
+        height="10"
+        rx="3"
+        transform="rotate(45 16 23)"
+        fill="#FBBC05"
+      />
+      <rect
+        x="4"
+        y="11"
+        width="10"
+        height="10"
+        rx="3"
+        transform="rotate(45 9 16)"
+        fill="#EA4335"
       />
     </svg>
   );
@@ -100,6 +115,13 @@ export default function LoginPage() {
     if (user) {
       router.push('/dashboard');
     }
+  };
+
+  const handleForgotPassword = () => {
+    toast.info(
+      'Vui lòng liên hệ Quản trị viên (Admin) để đặt lại mật khẩu tài khoản nội bộ.',
+      'Quên mật khẩu?',
+    );
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -157,60 +179,46 @@ export default function LoginPage() {
     authError?.statusCode === 403 || authError?.code === 'ACCOUNT_INACTIVE';
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-x-hidden bg-white text-[#0F1115]">
+    <div className="relative flex min-h-[calc(100vh-44px)] w-full items-center justify-center overflow-hidden bg-white px-4 py-8 text-[#0F1115]">
       <AntigravityField />
 
-      {/* Minimal top header */}
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 pt-5 sm:px-8">
-        <div className="flex items-center gap-2">
-          <CTechMark />
-          <span className="text-sm font-medium tracking-[-0.02em] text-[#0F1115]">
-            LMS CTech
-          </span>
-        </div>
+      {/* Subtle floating API indicator */}
+      <div className="fixed right-5 top-14 z-10 inline-flex items-center gap-2 rounded-full border border-black/[0.06] bg-white/85 px-3 py-1 text-xs font-medium text-[#5F6368] shadow-sm backdrop-blur-md">
+        <span
+          aria-hidden="true"
+          className={`h-1.5 w-1.5 rounded-full ${
+            apiOnline ? 'bg-[#34A853]' : 'bg-amber-500'
+          }`}
+        />
+        <span>{apiOnline ? 'API trực tuyến' : 'API ngoại tuyến'}</span>
+      </div>
 
-        <div className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/80 px-3 py-1 text-xs font-medium text-[#5F6368] backdrop-blur-md">
-          <span
-            aria-hidden="true"
-            className={`h-1.5 w-1.5 rounded-full ${
-              apiOnline ? 'bg-emerald-500' : 'bg-amber-500'
-            }`}
-          />
-          <span>{apiOnline ? 'API trực tuyến' : 'API ngoại tuyến'}</span>
-        </div>
-      </header>
-
-      {/* Centered hero & glass sign-in card */}
-      <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <CTechMark />
-          <span className="text-base font-medium tracking-[-0.02em] text-[#0F1115]">
-            LMS CTech
-          </span>
-        </div>
-
-        <h1 className="mt-4 max-w-xl text-center text-3xl font-medium leading-[1.12] tracking-[-0.035em] text-[#0F1115] sm:text-[42px]">
-          Không gian học tập trực tuyến thế hệ mới
-        </h1>
-        <p className="mt-3 max-w-md text-center text-sm leading-relaxed text-[#5F6368] sm:text-[15px]">
-          Đăng nhập bằng tài khoản học viện để tiếp tục học tập và giảng dạy.
-        </p>
-
+      {/* Centered subtle-green minimalist login card */}
+      <main className="relative z-10 flex w-full items-center justify-center">
         <section
           aria-label="Biểu mẫu đăng nhập"
-          className="mt-8 w-full max-w-[420px] rounded-[28px] border border-black/[0.08] bg-white/80 p-6 shadow-[0_24px_60px_-28px_rgba(15,17,21,0.14)] backdrop-blur-xl sm:p-8"
+          className="w-full max-w-[400px] rounded-[24px] border border-emerald-600/[0.14] bg-[#F4FBF6]/[0.92] px-8 py-10 shadow-[0_12px_32px_rgba(0,0,0,0.05),0_4px_20px_rgba(52,168,83,0.07)] backdrop-blur-md"
         >
+          <div className="text-center">
+            <AntigravityPrismMark />
+            <h1 className="mt-3 text-[22px] font-semibold tracking-[-0.02em] text-[#0F1115]">
+              Đăng nhập
+            </h1>
+            <p className="mt-1 text-xs text-[#5F6368]">
+              Tiếp tục vào không gian học tập LMS CTech
+            </p>
+          </div>
+
           {isAuthenticated && currentUser ? (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/90 px-4 py-3 text-xs text-emerald-950">
-              <span>
-                Đang đăng nhập: <strong>{currentUser.fullName}</strong> (
-                {ROLE_LABELS[currentUser.role]})
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/95 px-3.5 py-2.5 text-xs text-emerald-950">
+              <span className="truncate">
+                Đang đăng nhập: <strong>{currentUser.fullName}</strong>
               </span>
               <Link
                 href="/dashboard"
                 className="inline-flex items-center gap-1 font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
               >
-                <span>Vào cổng thông tin</span>
+                <span>Vào cổng</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -219,7 +227,7 @@ export default function LoginPage() {
           {authError ? (
             <div
               role="alert"
-              className={`mb-5 flex items-start gap-3 rounded-2xl border p-3.5 text-sm ${
+              className={`mt-5 flex items-start gap-2.5 rounded-2xl border p-3 text-xs ${
                 isLockedBanner
                   ? 'border-red-200 bg-red-50/95 text-red-900'
                   : isInactiveBanner
@@ -229,19 +237,17 @@ export default function LoginPage() {
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <div className="flex-1">
-                <p className="text-xs font-semibold">
+                <p className="font-semibold">
                   {isLockedBanner
                     ? 'Tài khoản bị khóa tạm thời'
                     : isInactiveBanner
                       ? 'Tài khoản đang bị vô hiệu hóa'
                       : 'Xác thực không thành công'}
                 </p>
-                <p className="mt-0.5 text-xs leading-relaxed">
-                  {authError.message}
-                </p>
+                <p className="mt-0.5 leading-relaxed">{authError.message}</p>
                 {isLockedBanner && authError.lockedUntil ? (
-                  <p className="mt-1 text-xs font-medium">
-                    Mở khóa tự động lúc:{' '}
+                  <p className="mt-1 font-medium">
+                    Mở khóa lúc:{' '}
                     {new Date(authError.lockedUntil).toLocaleString('vi-VN')}
                   </p>
                 ) : null}
@@ -249,13 +255,10 @@ export default function LoginPage() {
             </div>
           ) : null}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label
-                htmlFor="login-username"
-                className="block text-xs font-medium text-[#0F1115]"
-              >
-                Tên đăng nhập hoặc email
+              <label htmlFor="login-username" className="sr-only">
+                Email hoặc tên đăng nhập
               </label>
               <input
                 id="login-username"
@@ -264,24 +267,16 @@ export default function LoginPage() {
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Ví dụ: sv.minh"
-                className="mt-1.5 w-full rounded-2xl border border-black/[0.1] bg-white/95 px-4 py-3 text-sm text-[#0F1115] placeholder:text-neutral-400 transition focus:border-[#0F1115] focus:outline-none focus:ring-4 focus:ring-black/[0.05]"
+                placeholder="Email hoặc tên đăng nhập"
+                className="w-full rounded-xl border border-emerald-900/[0.12] bg-white/95 px-4 py-3 text-sm text-[#0F1115] placeholder:text-[#7A828C] transition focus:border-[#2E9E5B] focus:outline-none focus:ring-4 focus:ring-emerald-500/[0.12]"
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="login-password"
-                  className="block text-xs font-medium text-[#0F1115]"
-                >
-                  Mật khẩu
-                </label>
-                <span className="text-[11px] text-[#5F6368]">
-                  Khóa {LOGIN_LOCKOUT_MINUTES} phút sau {LOGIN_LOCKOUT_THRESHOLD} lần sai
-                </span>
-              </div>
-              <div className="relative mt-1.5">
+              <label htmlFor="login-password" className="sr-only">
+                Mật khẩu
+              </label>
+              <div className="relative">
                 <input
                   id="login-password"
                   name="password"
@@ -289,14 +284,14 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu"
-                  className="w-full rounded-2xl border border-black/[0.1] bg-white/95 py-3 pl-4 pr-11 text-sm text-[#0F1115] placeholder:text-neutral-400 transition focus:border-[#0F1115] focus:outline-none focus:ring-4 focus:ring-black/[0.05]"
+                  placeholder="Mật khẩu"
+                  className="w-full rounded-xl border border-emerald-900/[0.12] bg-white/95 py-3 pl-4 pr-11 text-sm text-[#0F1115] placeholder:text-[#7A828C] transition focus:border-[#2E9E5B] focus:outline-none focus:ring-4 focus:ring-emerald-500/[0.12]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-neutral-400 transition hover:bg-emerald-50 hover:text-emerald-700"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -305,69 +300,86 @@ export default function LoginPage() {
                   )}
                 </button>
               </div>
+
+              <div className="mt-2 flex items-center justify-between text-[11px]">
+                <span className="text-[#6B7280]">
+                  Khóa {LOGIN_LOCKOUT_MINUTES}p sau {LOGIN_LOCKOUT_THRESHOLD} lần sai
+                </span>
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className="font-medium text-[#1F7A45] transition hover:text-[#155E34] hover:underline"
+                >
+                  Quên mật khẩu?
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-col items-center gap-2.5 pt-2 sm:flex-row">
-              <button
-                type="submit"
-                disabled={submitting || isMutating}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F1115] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#232730] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-1"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Đang xác thực...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Đăng nhập</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                aria-expanded={showDemoTray}
-                onClick={() => setShowDemoTray((prev) => !prev)}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-black/[0.08] bg-[#F3F4F6] px-5 py-3 text-sm font-medium text-[#0F1115] transition hover:bg-[#E8EAED] sm:w-auto"
-              >
-                <span>Tài khoản mẫu</span>
-                <ChevronDown
-                  className={`h-4 w-4 text-[#5F6368] transition-transform ${
-                    showDemoTray ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={submitting || isMutating}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1E8E3E] px-6 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-[#177833] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Đang xác thực...</span>
+                </>
+              ) : (
+                <>
+                  <span>Tiếp tục</span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
           </form>
 
+          <div className="mt-5 flex flex-col items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={showDemoTray}
+              onClick={() => setShowDemoTray((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-[#1F7A45] transition hover:bg-emerald-500/10"
+            >
+              <span>Tài khoản dùng thử (5 vai trò)</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${
+                  showDemoTray ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {!showDemoTray ? (
+              <p className="text-[11px] text-[#6B7280]">
+                Tài khoản do Quản trị viên cấp phát · Không tự đăng ký
+              </p>
+            ) : null}
+          </div>
+
           {showDemoTray ? (
-            <div className="mt-5 border-t border-black/[0.06] pt-4">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-medium text-[#0F1115]">
-                  5 vai trò dùng thử
-                </span>
-                <span className="text-[#5F6368]">
+            <div className="mt-3 border-t border-emerald-900/[0.08] pt-3">
+              <div className="flex items-center justify-between text-[11px] text-[#5F6368]">
+                <span className="font-medium text-[#0F1115]">Chọn vai trò</span>
+                <span>
                   Mật khẩu:{' '}
-                  <code className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] text-[#0F1115]">
+                  <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[#0F1115]">
                     Demo@123
                   </code>
                 </span>
               </div>
 
-              <div className="mt-3 space-y-2">
+              <div className="mt-2.5 max-h-52 space-y-1.5 overflow-y-auto pr-0.5">
                 {DEMO_ACCOUNTS.map((account) => (
                   <div
                     key={account.role}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.07] bg-white/90 px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-emerald-900/[0.08] bg-white/90 px-3 py-2"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <span className="truncate text-xs font-semibold text-[#0F1115]">
                           {ROLE_LABELS[account.role]}
                         </span>
-                        <code className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] text-[#5F6368]">
+                        <code className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] text-emerald-800">
                           {account.username}
                         </code>
                       </div>
@@ -376,12 +388,12 @@ export default function LoginPage() {
                       </p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1">
                       <button
                         type="button"
                         disabled={submitting || isMutating}
                         onClick={() => handleQuickFill(account)}
-                        className="rounded-full border border-black/[0.08] bg-[#F3F4F6] px-3 py-1 text-[11px] font-medium text-[#0F1115] transition hover:bg-[#E8EAED] disabled:opacity-50"
+                        className="rounded-full border border-black/[0.08] bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#0F1115] transition hover:bg-[#E8EAED] disabled:opacity-50"
                       >
                         Điền
                       </button>
@@ -389,10 +401,10 @@ export default function LoginPage() {
                         type="button"
                         disabled={submitting || isMutating || !apiOnline}
                         onClick={() => void handleQuickLogin(account)}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#0F1115] px-3 py-1 text-[11px] font-medium text-white transition hover:bg-[#232730] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#1E8E3E] px-2.5 py-1 text-[11px] font-medium text-white transition hover:bg-[#177833] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Zap className="h-3 w-3" />
-                        <span>Vào ngay</span>
+                        <span>Vào</span>
                       </button>
                     </div>
                   </div>
@@ -402,11 +414,6 @@ export default function LoginPage() {
           ) : null}
         </section>
       </main>
-
-      {/* Quiet footer */}
-      <footer className="relative z-10 px-4 pb-6 text-center text-xs text-[#6B7280]">
-        Tài khoản do Quản trị viên cấp phát · Không hỗ trợ tự đăng ký
-      </footer>
     </div>
   );
 }
