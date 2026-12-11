@@ -14,9 +14,8 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: 'LMS CTech — Hệ thống Quản lý Học tập',
-  description:
-    'Hệ thống Quản lý Học tập LMS CTech v0.1 hỗ trợ chế độ kép Dual-Mode (DB+FE+BE & LocalStorage+BE).',
+  title: 'LMS CTech',
+  description: 'Cổng học tập trực tuyến LMS CTech',
 };
 
 export default function RootLayout({
@@ -26,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" className={beVietnamPro.variable}>
-      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
+      <body className="flex min-h-screen flex-col bg-slate-50 font-sans text-slate-900 antialiased">
         <ToastProvider>
           <DataProviderProvider>
             <DemoControlBar />
