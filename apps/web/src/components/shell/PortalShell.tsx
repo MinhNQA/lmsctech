@@ -360,7 +360,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   if (authLoading || !isAuthenticated || !currentUser) {
     return (
-      <div className="flex min-h-[calc(100vh-44px)] items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="flex max-w-sm flex-col items-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-ptit-red-50 text-ptit-red-700">
             <Loader2 className="h-6 w-6 animate-spin" />
@@ -387,7 +387,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const renderNavContent = (isMobile: boolean) => (
     <div className="flex h-full flex-col">
       {/* Brand header */}
-      <div className="flex h-16 items-center justify-between border-b border-ptit-red-800 bg-ptit-red-800 px-4 text-white">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-ptit-red-800 bg-ptit-red-800 px-4 text-white">
         <Link
           href="/dashboard"
           className="flex items-center gap-2.5 overflow-hidden"
@@ -551,7 +551,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* Sidebar footer: profile & logout */}
-      <div className="space-y-2 border-t border-slate-200 p-3">
+      <div className="shrink-0 space-y-2 border-t border-slate-200 p-3">
         {(!sidebarCollapsed || isMobile) && (
           <Link
             href="/profile"
@@ -585,11 +585,11 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-[calc(100vh-44px)] bg-slate-50">
+    <div className="flex h-screen w-full overflow-hidden bg-slate-50 print:h-auto print:overflow-visible">
       {/* Desktop sidebar (hidden in SCR-11 distraction-free exam mode) */}
       {!isExamFocusMode ? (
         <aside
-          className={`hidden shrink-0 border-r border-slate-200 bg-white transition-all duration-200 lg:block print:hidden ${
+          className={`hidden h-full shrink-0 overflow-hidden border-r border-slate-200 bg-white transition-all duration-200 lg:block print:hidden ${
             sidebarCollapsed ? 'w-20' : 'w-64'
           }`}
         >
@@ -612,8 +612,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       ) : null}
 
       {/* Main content area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6 print:hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden print:overflow-visible">
+        <header className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6 print:hidden">
           <div className="flex items-center gap-3">
             {!isExamFocusMode ? (
               <>
@@ -700,7 +700,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">
+        <main className="min-h-0 flex-1 overflow-y-auto p-4 pb-20 sm:p-6 sm:pb-20 print:overflow-visible">
           <div className="mx-auto max-w-7xl">{children}</div>
         </main>
       </div>

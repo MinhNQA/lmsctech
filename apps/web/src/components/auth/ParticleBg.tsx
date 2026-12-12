@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 
 const COLORS = ['#4285F4', '#6366F1', '#EA4335', '#FBBC05', '#34A853'] as const;
-const COUNT = 160;
+const COUNT = 96;
 const REPEL_R = 180;
 const REPEL_R2 = REPEL_R * REPEL_R;
 const HALO_R2 = 280 * 280;
@@ -94,10 +94,10 @@ export function ParticleBg() {
     const syncOrigins = (snapPositions: boolean) => {
       const cx = w * 0.5 + leanX;
       const cy = h * 0.5 + leanY;
-      const rx = Math.min(w * 0.22, 240);
-      const ry = Math.min(h * 0.26, 200);
-      const spreadX = Math.max(240, w * 0.34);
-      const spreadY = Math.max(200, h * 0.32);
+      const rx = Math.min(w * 0.24, 260);
+      const ry = Math.min(h * 0.28, 220);
+      const spreadX = Math.max(260, w * 0.36);
+      const spreadY = Math.max(220, h * 0.34);
 
       for (let i = 0; i < dots.length; i += 1) {
         const d = dots[i];
@@ -123,7 +123,7 @@ export function ParticleBg() {
     const draw = (restAlpha: number) => {
       ctx.clearRect(0, 0, w, h);
       ctx.lineCap = 'round';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.0;
 
       ctx.globalAlpha = restAlpha;
       for (let c = 0; c < 5; c += 1) {
@@ -179,10 +179,10 @@ export function ParticleBg() {
 
       const cx = w * 0.5 + leanX;
       const cy = h * 0.5 + leanY;
-      const rx = Math.min(w * 0.22, 240);
-      const ry = Math.min(h * 0.26, 200);
-      const spreadX = Math.max(240, w * 0.34);
-      const spreadY = Math.max(200, h * 0.32);
+      const rx = Math.min(w * 0.24, 260);
+      const ry = Math.min(h * 0.28, 220);
+      const spreadX = Math.max(260, w * 0.36);
+      const spreadY = Math.max(220, h * 0.34);
 
       for (let i = 0; i < dots.length; i += 1) {
         const p = dots[i];
@@ -222,7 +222,7 @@ export function ParticleBg() {
         p.dy = Math.sin(p.angle) * p.len;
       }
 
-      draw(0.58);
+      draw(0.52);
       rafId = window.requestAnimationFrame(tick);
     };
 

@@ -495,7 +495,7 @@ export default function StudentClassLearnPage() {
       <div className="flex flex-col gap-5 lg:flex-row">
         {/* Desktop Sidebar */}
         <aside className="hidden w-80 shrink-0 lg:block xl:w-96">
-          <div className="sticky top-20 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="sticky top-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
               <ListTree className="h-4 w-4 text-ptit-red-700" />
               <span>Cây đề cương &amp; Video Gate</span>
