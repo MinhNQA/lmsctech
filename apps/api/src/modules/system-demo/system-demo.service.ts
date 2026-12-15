@@ -241,7 +241,7 @@ export class SystemDemoService {
           lessons: [
             {
               id: 'lsn-web101-2',
-              title: 'Bài 2: Tài liệu tham khảo (Không có video - BR-04)',
+              title: 'Bài 2: Tài liệu tham khảo (Không có video)',
               order: 1,
               videos: [],
               materials: [
@@ -528,7 +528,7 @@ export class SystemDemoService {
         classId: 'cls-web101-01',
         chapterId: 'chp-web101-2',
         title: 'Quiz Chương 2: CSS Grid & Layout (Không giới hạn lượt)',
-        description: 'Chương 2 không có video nên được mở ngay (BR-04).',
+        description: 'Chương 2 không có video nên được mở ngay.',
         status: QuizStatus.PUBLISHED,
         durationMin: 10,
         openAt: pastIso(2),
@@ -690,7 +690,7 @@ export class SystemDemoService {
         id: 'asg-web101-2',
         classId: 'cls-web101-01',
         chapterId: 'chp-web101-1',
-        title: 'Bài tập 2: Thiết kế API Contract (Đã sửa điểm 2 lần - BR-23)',
+        title: 'Bài tập 2: Thiết kế API Contract',
         description:
           'Nộp tài liệu thiết kế API RESTful. Sinh viên Minh đã công bố điểm và chỉnh sửa 2 lần.',
         attachments: [],

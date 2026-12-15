@@ -75,17 +75,17 @@ const CODE_VI_MESSAGES: Record<string, string> = {
   ALREADY_SUBMITTED:
     'Bạn đã nộp bài tập này rồi. Mỗi bài tập chỉ được nộp duy nhất 1 lần.',
   DEADLINE_PASSED:
-    'Đã quá hạn nộp bài (Deadline). Hệ thống đã khóa chức năng nộp bài.',
+    'Đã quá hạn nộp bài. Hệ thống đã khóa chức năng nộp bài.',
   GRADE_EDIT_REASON_REQUIRED:
-    'Điểm đã được công bố nhiều lần. Vui lòng nhập lý do chỉnh sửa điểm (BR-23).',
+    'Điểm đã được công bố nhiều lần. Vui lòng nhập lý do chỉnh sửa điểm.',
   INVALID_DEADLINE:
-    'Thời hạn nộp bài (Deadline) phải sau thời điểm mở bài (openAt).',
+    'Thời hạn nộp bài phải sau thời điểm mở bài.',
   INVALID_SCORE:
     'Điểm số không hợp lệ. Vui lòng nhập điểm từ 0 đến 10 hoặc chọn Vắng.',
   CLASS_CLOSURE_BLOCKED:
-    'Không thể đóng lớp học phần do vẫn còn bài kiểm tra hoặc bài tập chưa hoàn tất điểm công bố (BR-24).',
+    'Không thể đóng lớp học phần do vẫn còn bài kiểm tra hoặc bài tập chưa hoàn tất điểm công bố.',
   CLASS_ALREADY_CLOSED:
-    'Lớp học phần này đã được đóng trước đó (BR-25).',
+    'Lớp học phần này đã được đóng trước đó.',
 };
 
 function normalizeVietnameseErrorMessage(

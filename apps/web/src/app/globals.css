@@ -12,10 +12,10 @@
       'Segoe UI',
       Roboto,
       sans-serif;
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-[#F7FAF6] text-slate-900 antialiased;
   }
 
   *:focus-visible {
-    @apply outline-none ring-2 ring-neutral-900/80 ring-offset-2;
+    @apply outline-none ring-2 ring-brand-600/70 ring-offset-2;
   }
 }

@@ -69,16 +69,16 @@ export default function LecturerClassesPage() {
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
-          403 — Không có quyền truy cập
+          Không có quyền truy cập
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          Chỉ tài khoản <strong>Giảng viên</strong> hoặc <strong>Admin</strong> mới
-          có quyền truy cập danh sách lớp giảng dạy (SCR-08).
+          Chỉ tài khoản <strong>Giảng viên</strong> hoặc <strong>Quản trị viên</strong> mới
+          có quyền truy cập danh sách lớp giảng dạy.
         </p>
         <div className="mt-6">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-lg bg-ptit-red-700 px-4 py-2 text-sm font-semibold text-white"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay về Bảng điều khiển</span>
@@ -90,11 +90,11 @@ export default function LecturerClassesPage() {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-ptit-red-700">
-              SCR-08 · Lớp giảng dạy được phân công
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+              Lớp giảng dạy được phân công
             </span>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900">
               Danh sách Lớp phụ trách ({classes.length})
@@ -104,7 +104,7 @@ export default function LecturerClassesPage() {
           <button
             type="button"
             onClick={() => void fetchClasses()}
-            className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 md:self-auto"
+            className="inline-flex items-center gap-1.5 self-start rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-50 md:self-auto"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Làm mới</span>
@@ -121,7 +121,7 @@ export default function LecturerClassesPage() {
       {classes.length === 0 && !loading ? (
         <EmptyState
           title="Chưa có lớp học phần được phân công"
-          description="Nhấn Seed Demo hoặc liên hệ NV Giáo vụ để được phân công giảng dạy."
+          description="Nạp dữ liệu mẫu hoặc liên hệ Giáo vụ để được phân công giảng dạy."
           icon={<GraduationCap className="h-6 w-6" />}
         />
       ) : (
@@ -139,24 +139,24 @@ export default function LecturerClassesPage() {
             return (
               <article
                 key={cls.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-ptit-red-200"
+                className="flex flex-col justify-between rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] transition hover:border-brand-300"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+                    <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
                       {cls.code}
                     </span>
                     <StatusBadge
                       tone={isClosed ? 'neutral' : 'success'}
                       withDot
-                      label={isClosed ? 'Đã đóng (CLOSED)' : 'Đang mở (OPEN)'}
+                      label={isClosed ? 'Đã đóng' : 'Đang mở'}
                     />
                   </div>
 
                   <h3 className="mt-2.5 text-base font-bold text-slate-900">
                     {cls.name}
                   </h3>
-                  <p className="mt-0.5 text-xs font-medium text-ptit-red-700">
+                  <p className="mt-0.5 text-xs font-medium text-brand-700">
                     {cls.courseTitle} ({cls.courseCode}) · {cls.termCode}
                   </p>
 
@@ -176,7 +176,7 @@ export default function LecturerClassesPage() {
                   </div>
 
                   {/* Quota preview */}
-                  <div className="mt-4 rounded-lg border border-slate-100 bg-slate-50 p-3 text-xs">
+                  <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/40 p-3 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-medium text-slate-600">
                         Dung lượng tài liệu bổ trợ
@@ -185,43 +185,43 @@ export default function LecturerClassesPage() {
                         {formatBytes(cls.supplementaryUsedBytes || 0)} / 500 MB
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-brand-100">
                       <div
-                        className="h-full rounded-full bg-ptit-red-700"
+                        className="h-full rounded-full bg-brand-600"
                         style={{ width: `${usedPercent}%` }}
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2">
+                <div className="mt-4 grid gap-2 border-t border-brand-100 pt-3 sm:grid-cols-2">
                   <Link
                     href={`/lecturer/classes/${cls.id}/quizzes`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ptit-red-700 px-3 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700"
                   >
                     <ClipboardCheck className="h-3.5 w-3.5" />
-                    <span>Quiz (SCR-09)</span>
+                    <span>Bài kiểm tra</span>
                   </Link>
                   <Link
                     href={`/lecturer/classes/${cls.id}/assignments`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-800 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-900"
                   >
                     <FileCheck2 className="h-3.5 w-3.5" />
-                    <span>Bài tập (SCR-13)</span>
+                    <span>Bài tập tự luận</span>
                   </Link>
                   <Link
                     href={`/lecturer/classes/${cls.id}/materials`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-ptit-red-200 bg-ptit-red-50/50 px-3 py-2 text-xs font-semibold text-ptit-red-800 hover:bg-ptit-red-50"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sun-300 bg-sun-50 px-3 py-2 text-xs font-semibold text-sun-800 hover:bg-sun-100"
                   >
                     <FileText className="h-3.5 w-3.5" />
-                    <span>Tài liệu (SCR-08)</span>
+                    <span>Tài liệu bổ trợ</span>
                   </Link>
                   <Link
                     href={`/student/classes/${cls.id}/learn`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-50"
                   >
-                    <PlayCircle className="h-3.5 w-3.5 text-ptit-red-700" />
-                    <span>Xem bài giảng (SCR-07)</span>
+                    <PlayCircle className="h-3.5 w-3.5 text-brand-600" />
+                    <span>Xem bài giảng</span>
                   </Link>
                 </div>
               </article>

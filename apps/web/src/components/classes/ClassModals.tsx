@@ -209,7 +209,7 @@ export function ClassFormModal({
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Học kỳ (termCode) *
+                Học kỳ *
               </label>
               <input
                 type="text"
@@ -325,7 +325,7 @@ export function ClassFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               <span>{editingClass ? 'Lưu thay đổi' : 'Mở lớp học phần'}</span>
@@ -338,7 +338,7 @@ export function ClassFormModal({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 2. Enroll Import CSV Modal (SCR-05 / SCR-15)                               */
+/* 2. Enroll Import CSV Modal                                                 */
 /* -------------------------------------------------------------------------- */
 
 const SAMPLE_ENROLL_CSV = `studentCode
@@ -508,12 +508,12 @@ export function EnrollImportModal({
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <h3 className="text-base font-bold text-slate-900">
-              Import danh sách Sinh viên (CSV)
+              Nhập danh sách Sinh viên (CSV)
             </h3>
             <p className="text-xs text-slate-500">
               Lớp: <strong>{className}</strong> · Nhập cột{' '}
-              <code className="font-mono text-ptit-red-700">studentCode</code> hoặc mỗi
-              dòng một Mã SV
+              <code className="font-mono text-brand-700">studentCode</code> hoặc mỗi
+              dòng một Mã sinh viên
             </p>
           </div>
           <button
@@ -529,8 +529,8 @@ export function EnrollImportModal({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-              <Upload className="h-3.5 w-3.5 text-ptit-red-700" />
-              <span>Chọn file .CSV</span>
+              <Upload className="h-3.5 w-3.5 text-brand-700" />
+              <span>Chọn tệp .CSV</span>
               <input
                 type="file"
                 accept=".csv,text/csv"
@@ -574,7 +574,7 @@ export function EnrollImportModal({
             setPreviewResult(null);
           }}
           placeholder="studentCode&#10;SV001&#10;SV002"
-          className="mt-3 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-800 focus:border-ptit-red-600 focus:bg-white focus:outline-none"
+          className="mt-3 w-full rounded-xl border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-800 focus:border-brand-600 focus:bg-white focus:outline-none"
         />
 
         {errorMsg ? (
@@ -603,8 +603,8 @@ export function EnrollImportModal({
                 label={`Lỗi: ${previewResult.errorCount}`}
               />
               <StatusBadge
-                tone={capacityExceeded ? 'danger' : 'info'}
-                label={`Sĩ số sau import (BR-27): ${projectedCount} / ${previewResult.maxStudents}`}
+                tone={capacityExceeded ? 'danger' : 'brand'}
+                label={`Sĩ số dự kiến sau khi nhập: ${projectedCount} / ${previewResult.maxStudents}`}
               />
             </div>
 
@@ -669,20 +669,20 @@ export function EnrollImportModal({
             type="button"
             disabled={running || parsedRows.length === 0}
             onClick={() => void handleDryRun()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ptit-red-300 bg-ptit-red-50 px-4 py-2 text-xs font-semibold text-ptit-red-800 hover:bg-ptit-red-100 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-300 bg-brand-50 px-4 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-50"
           >
             {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-            <span>Kiểm tra trước (Dry-Run)</span>
+            <span>Kiểm tra trước</span>
           </button>
           <button
             type="button"
             disabled={running || !previewResult || previewResult.validCount === 0}
             onClick={() => void handleConfirmImport()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             <span>
-              Xác nhận Import
+              Xác nhận nhập
               {previewResult && previewResult.validCount > 0
                 ? ` (${previewResult.validCount})`
                 : ''}

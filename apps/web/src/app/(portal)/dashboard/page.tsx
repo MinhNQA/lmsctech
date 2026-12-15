@@ -1,673 +1,1317 @@
 'use client';
 
 import {
-  CollectionCounts,
+  ClassMonitorResponseDto,
+  ClassStatus,
+  ClassWithDetailsDto,
+  CourseEntity,
+  CourseStatus,
+  PublicUser,
   ROLE_LABELS,
-  RuntimeMode,
+  StudentDashboardResponseDto,
   UserRole,
   UserStatus,
 } from '@lms/shared';
 import {
   Activity,
   ArrowRight,
-  BarChart3,
+  Award,
   BookOpen,
   CheckCircle2,
-  Database,
-  FileSpreadsheet,
+  ClipboardCheck,
+  Clock,
+  FileText,
   FolderKanban,
   GraduationCap,
-  HardDrive,
-  Layers,
   Lock,
   PlayCircle,
   RefreshCw,
-  RotateCcw,
-  Server,
-  Sparkles,
-  TrendingUp,
-  UserCircle,
+  Search,
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
-import React from 'react';
+import { useRouter } from 'next/navigation';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  BarChartItem,
+  CalendarEventItem,
+  MiniCalendarWidget,
+  PerformanceGaugeWidget,
+  VerticalBarChartWidget,
+} from '@/components/dashboard/DashboardWidgets';
 import { EmptyState } from '@/components/shell/EmptyState';
 import { StatusBadge } from '@/components/shell/StatusBadge';
+import { useToast } from '@/components/shell/ToastProvider';
 import { useDataProvider } from '@/lib/data-provider/data-provider.context';
-
-interface CollectionMeta {
-  key: keyof CollectionCounts;
-  label: string;
-  phase: string;
-}
-
-const COLLECTION_ROWS: readonly CollectionMeta[] = [
-  { key: 'users', label: 'Người dùng (users)', phase: 'Phase 2' },
-  { key: 'courses', label: 'Khóa học mẫu (courses)', phase: 'Phase 3' },
-  { key: 'classes', label: 'Lớp học phần (classes)', phase: 'Phase 3' },
-  { key: 'enrollments', label: 'Ghi danh lớp (enrollments)', phase: 'Phase 3' },
-  { key: 'video_progress', label: 'Tiến độ video (video_progress)', phase: 'Phase 3' },
-  { key: 'quizzes', label: 'Bài kiểm tra (quizzes)', phase: 'Phase 4' },
-  { key: 'quiz_attempts', label: 'Lượt làm bài (quiz_attempts)', phase: 'Phase 4' },
-  { key: 'assignments', label: 'Bài tập tự luận (assignments)', phase: 'Phase 4' },
-  { key: 'submissions', label: 'Bài nộp & điểm (submissions)', phase: 'Phase 4' },
-  { key: 'audit_logs', label: 'Nhật ký kiểm toán (audit_logs)', phase: 'Phase 5' },
-];
-
-interface RoadmapScreen {
-  code: string;
-  title: string;
-  role: UserRole | 'ALL';
-  phase: 1 | 2 | 3 | 4 | 5;
-  status: 'LIVE' | 'PLANNED';
-  href?: string;
-}
-
-const ROADMAP_SCREENS: readonly RoadmapScreen[] = [
-  { code: 'SCR-01', title: 'Đăng nhập & Khóa 5 lần sai', role: 'ALL', phase: 2, status: 'LIVE', href: '/auth/login' },
-  { code: 'SCR-02', title: 'Hồ sơ cá nhân & Đổi mật khẩu', role: 'ALL', phase: 2, status: 'LIVE', href: '/profile' },
-  { code: 'SCR-03', title: 'Quản trị tài khoản & Phân quyền (Admin)', role: UserRole.ADMIN, phase: 2, status: 'LIVE', href: '/admin/users' },
-  { code: 'SCR-04', title: 'Quản lý Khóa học & Đề cương (QLND)', role: UserRole.CONTENT_MANAGER, phase: 3, status: 'LIVE', href: '/content/courses' },
-  { code: 'SCR-05', title: 'Mở lớp học phần & Phân công Giảng viên', role: UserRole.ACADEMIC_STAFF, phase: 3, status: 'LIVE', href: '/academic/classes' },
-  { code: 'SCR-06', title: 'Danh sách lớp học của Sinh viên', role: UserRole.STUDENT, phase: 3, status: 'LIVE', href: '/student/classes' },
-  { code: 'SCR-07', title: 'Chi tiết lớp & Trình phát Video Gate 80%', role: UserRole.STUDENT, phase: 3, status: 'LIVE', href: '/student/classes' },
-  { code: 'SCR-08', title: 'Danh sách lớp phụ trách & Tài liệu (Giảng viên)', role: UserRole.LECTURER, phase: 3, status: 'LIVE', href: '/lecturer/classes' },
-  { code: 'SCR-09', title: 'Quản lý Quiz, Import CSV & Key-Edit BR-12', role: UserRole.LECTURER, phase: 4, status: 'LIVE', href: '/lecturer/classes' },
-  { code: 'SCR-10', title: 'Xem trước Đề thi Quiz theo góc nhìn Sinh viên', role: UserRole.LECTURER, phase: 4, status: 'LIVE', href: '/lecturer/classes' },
-  { code: 'SCR-11', title: 'Phòng thi trắc nghiệm (Server Timer & Auto-Save)', role: UserRole.STUDENT, phase: 4, status: 'LIVE', href: '/student/classes' },
-  { code: 'SCR-12', title: 'Kết quả Quiz & Điểm cao nhất chính thức BR-09', role: UserRole.STUDENT, phase: 4, status: 'LIVE', href: '/student/classes' },
-  { code: 'SCR-13', title: 'Quản lý Bài tập Tự luận lớp học phần', role: UserRole.LECTURER, phase: 4, status: 'LIVE', href: '/lecturer/classes' },
-  { code: 'SCR-14', title: 'Chi tiết & Nộp Bài tập 1 lần (50MB, BR-19/20)', role: UserRole.STUDENT, phase: 4, status: 'LIVE', href: '/student/classes' },
-  { code: 'SCR-15', title: 'Bảng Chấm điểm, Công bố & Lý do sửa điểm BR-23', role: UserRole.LECTURER, phase: 4, status: 'LIVE', href: '/lecturer/classes' },
-  { code: 'SCR-16', title: 'Tiến độ học tập cá nhân (Sinh viên)', role: UserRole.STUDENT, phase: 5, status: 'LIVE', href: '/student/progress' },
-  { code: 'SCR-17', title: 'Giám sát tiến độ lớp học (Giảng viên)', role: UserRole.LECTURER, phase: 5, status: 'LIVE', href: '/lecturer/progress' },
-  { code: 'SCR-18', title: 'Chốt điểm & Đóng lớp học phần', role: UserRole.ACADEMIC_STAFF, phase: 5, status: 'LIVE', href: '/academic/classes/closure' },
-  { code: 'SCR-19', title: 'Tra cứu Nhật ký kiểm toán (Audit Log)', role: UserRole.ADMIN, phase: 5, status: 'LIVE', href: '/admin/audit-logs' },
-];
-
-interface QuickActionCard {
-  code: string;
-  title: string;
-  description: string;
-  href: string;
-  cta: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-function getRoleQuickActions(role: UserRole): QuickActionCard[] {
-  switch (role) {
-    case UserRole.STUDENT:
-      return [
-        {
-          code: 'SCR-06 / SCR-07',
-          title: 'Lớp học của tôi & Trình phát Video Gate 80%',
-          description:
-            'Xem danh sách lớp đã ghi danh, học theo chương/bài và theo dõi tiến độ mở khóa Quiz.',
-          href: '/student/classes',
-          cta: 'Mở lớp học của tôi',
-          icon: BookOpen,
-        },
-        {
-          code: 'SCR-11 / SCR-12 / SCR-14',
-          title: 'Làm bài Quiz & Nộp Bài tập Tự luận',
-          description:
-            'Mở lớp học phần để làm Quiz sau khi đạt Video Gate 80%, xem điểm cao nhất và nộp bài tập.',
-          href: '/student/classes',
-          cta: 'Vào không gian học & thi',
-          icon: PlayCircle,
-        },
-        {
-          code: 'SCR-16',
-          title: 'Tiến độ học tập & Điểm tạm tính',
-          description:
-            'Theo dõi % video toàn khóa, trạng thái Video Gate, điểm Quiz/Bài tập và danh sách đầu việc chờ.',
-          href: '/student/progress',
-          cta: 'Xem tiến độ học tập',
-          icon: TrendingUp,
-        },
-      ];
-    case UserRole.LECTURER:
-      return [
-        {
-          code: 'SCR-08',
-          title: 'Lớp giảng dạy được phân công',
-          description:
-            'Quản lý các lớp học phần đang phụ trách và kiểm tra nội dung bài giảng.',
-          href: '/lecturer/classes',
-          cta: 'Xem lớp giảng dạy',
-          icon: GraduationCap,
-        },
-        {
-          code: 'SCR-09 / SCR-13 / SCR-15',
-          title: 'Quản lý Quiz, Bài tập & Chấm điểm',
-          description:
-            'Soạn câu hỏi Quiz, Import CSV, giao bài tập tự luận, chấm điểm 0–10 và công bố điểm.',
-          href: '/lecturer/classes',
-          cta: 'Mở lớp giảng dạy',
-          icon: FolderKanban,
-        },
-        {
-          code: 'SCR-17 / SCR-18',
-          title: 'Giám sát Tiến độ & Phổ điểm lớp',
-          description:
-            'Xem biểu đồ phổ điểm, lọc sinh viên chậm tiến độ và xem trước điều kiện đóng lớp BR-24.',
-          href: '/lecturer/progress',
-          cta: 'Giám sát tiến độ lớp',
-          icon: BarChart3,
-        },
-      ];
-    case UserRole.CONTENT_MANAGER:
-      return [
-        {
-          code: 'SCR-04',
-          title: 'Kho Khóa học & Biên tập Đề cương',
-          description:
-            'Tạo khóa học mới, sắp xếp Chương/Bài học, gắn Video bài giảng và học liệu.',
-          href: '/content/courses',
-          cta: 'Mở Kho khóa học',
-          icon: FolderKanban,
-        },
-      ];
-    case UserRole.ACADEMIC_STAFF:
-      return [
-        {
-          code: 'SCR-05',
-          title: 'Quản lý Lớp học phần & Phân công Giảng viên',
-          description:
-            'Mở lớp học phần theo học kỳ, gán giảng viên phụ trách và kiểm soát sĩ số.',
-          href: '/academic/classes',
-          cta: 'Quản lý lớp học phần',
-          icon: FileSpreadsheet,
-        },
-        {
-          code: 'SCR-18',
-          title: 'Chốt điểm, Đóng lớp & Xuất Excel (.xlsx)',
-          description:
-            'Kiểm tra điều kiện BR-24, khóa vĩnh viễn lớp học phần (BR-25), xuất Excel và in PDF.',
-          href: '/academic/classes/closure',
-          cta: 'Đóng lớp & Xuất điểm',
-          icon: Lock,
-        },
-      ];
-    case UserRole.ADMIN:
-      return [
-        {
-          code: 'SCR-03',
-          title: 'Quản trị Người dùng & RBAC',
-          description:
-            'Quản lý tài khoản, khóa/mở khóa, đặt lại mật khẩu và Import CSV.',
-          href: '/admin/users',
-          cta: 'Mở Quản lý người dùng',
-          icon: Users,
-        },
-        {
-          code: 'SCR-18',
-          title: 'Đóng lớp & Xuất Bảng điểm (.xlsx)',
-          description:
-            'Kiểm tra điều kiện chốt điểm BR-24, đóng lớp học phần và xuất báo cáo Excel/PDF.',
-          href: '/academic/classes/closure',
-          cta: 'Đóng lớp & Xuất điểm',
-          icon: Lock,
-        },
-        {
-          code: 'SCR-19',
-          title: 'Nhật ký Kiểm toán (Audit Log)',
-          description:
-            'Tra cứu bất biến (chỉ đọc — NFR-SEC-07) mọi thao tác quản trị, sửa đáp án, sửa điểm và đóng lớp.',
-          href: '/admin/audit-logs',
-          cta: 'Mở Nhật ký kiểm toán',
-          icon: Activity,
-        },
-      ];
-  }
-}
+import { ClientApiError } from '@/lib/data-provider/types';
+import { formatBytes } from '@/lib/format';
 
 export default function DashboardPage() {
-  const {
-    provider,
-    systemState,
-    localCounts,
-    isLoading,
-    isMutating,
-    apiOnline,
-    lastError,
-    currentUser,
-    refreshState,
-    toggleDbMode,
-    seedDemo,
-    resetDemo,
-  } = useDataProvider();
+  const router = useRouter();
+  const toast = useToast();
+  const { provider, currentUser, systemState, isLoading } = useDataProvider();
 
-  const dbEnabled = systemState?.dbEnabled ?? false;
-  const isDbFull = systemState?.runtimeMode === RuntimeMode.DB_FULL && dbEnabled;
-  const backendCounts = systemState?.counts;
   const activeRole = currentUser?.role ?? UserRole.STUDENT;
-  const roleQuickActions = getRoleQuickActions(activeRole);
 
-  const totalBackendRecords = backendCounts
-    ? Object.values(backendCounts).reduce((sum, count) => sum + count, 0)
-    : 0;
-  const totalLocalRecords = Object.values(localCounts).reduce(
-    (sum, count) => sum + count,
-    0,
+  const [loadingData, setLoadingData] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Role-specific datasets
+  const [studentDashboard, setStudentDashboard] =
+    useState<StudentDashboardResponseDto | null>(null);
+  const [classes, setClasses] = useState<ClassWithDetailsDto[]>([]);
+  const [classMonitor, setClassMonitor] = useState<ClassMonitorResponseDto | null>(
+    null,
   );
+  const [courses, setCourses] = useState<CourseEntity[]>([]);
+  const [recentUsers, setRecentUsers] = useState<PublicUser[]>([]);
+  const [totalUsers, setTotalUsers] = useState(0);
+
+  const loadDashboard = useCallback(async () => {
+    if (!currentUser) {
+      return;
+    }
+    setLoadingData(true);
+    setErrorMsg(null);
+    try {
+      switch (currentUser.role) {
+        case UserRole.STUDENT: {
+          const data = await provider.analytics.getStudentDashboard();
+          setStudentDashboard(data);
+          break;
+        }
+        case UserRole.LECTURER: {
+          const list = await provider.classes.list({ scope: 'teaching' });
+          setClasses(list);
+          if (list[0]) {
+            const monitor = await provider.analytics
+              .getClassMonitor(list[0].id)
+              .catch(() => null);
+            setClassMonitor(monitor);
+          } else {
+            setClassMonitor(null);
+          }
+          break;
+        }
+        case UserRole.CONTENT_MANAGER: {
+          const list = await provider.courses.list();
+          setCourses(list);
+          break;
+        }
+        case UserRole.ACADEMIC_STAFF: {
+          const list = await provider.classes.list();
+          setClasses(list);
+          break;
+        }
+        case UserRole.ADMIN: {
+          const [usersRes, courseList, classList] = await Promise.all([
+            provider.users.list({ page: 1, limit: 6 }),
+            provider.courses.list(),
+            provider.classes.list(),
+          ]);
+          setRecentUsers(usersRes.items);
+          setTotalUsers(usersRes.total);
+          setCourses(courseList);
+          setClasses(classList);
+          break;
+        }
+      }
+    } catch (error) {
+      setErrorMsg(
+        error instanceof ClientApiError
+          ? error.message
+          : 'Không thể tải dữ liệu bảng điều khiển.',
+      );
+    } finally {
+      setLoadingData(false);
+    }
+  }, [currentUser, provider]);
+
+  useEffect(() => {
+    void loadDashboard();
+  }, [loadDashboard]);
+
+  // Student derived data
+  const studentCourses = studentDashboard?.courses ?? [];
+  const featuredStudentCourse = studentCourses[0] ?? null;
+
+  const filteredStudentCourses = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) {
+      return studentCourses;
+    }
+    return studentCourses.filter(
+      (c) =>
+        c.className.toLowerCase().includes(q) ||
+        c.classCode.toLowerCase().includes(q) ||
+        c.courseTitle.toLowerCase().includes(q),
+    );
+  }, [searchTerm, studentCourses]);
+
+  const studentPendingAll = useMemo(() => {
+    return studentCourses.flatMap((course) =>
+      course.pendingItems.map((item) => {
+        const chapter = item.chapterId
+          ? course.chapters.find((c) => c.chapterId === item.chapterId)
+          : undefined;
+        const gateLocked =
+          item.type === 'QUIZ' &&
+          Boolean(
+            chapter &&
+              !chapter.quizUnlocked &&
+              !chapter.bypassedNoVideo &&
+              chapter.videoCount > 0,
+          );
+        return {
+          course,
+          item,
+          gateLocked,
+        };
+      }),
+    );
+  }, [studentCourses]);
+
+  const studentCalendarEvents: CalendarEventItem[] = useMemo(() => {
+    const list: CalendarEventItem[] = [];
+    for (const entry of studentPendingAll) {
+      if (entry.item.dueAt) {
+        list.push({
+          id: `${entry.item.type}-${entry.item.id}`,
+          dateIso: entry.item.dueAt,
+          title: entry.item.title,
+          subtitle: `${entry.course.classCode} · Hạn ${new Date(
+            entry.item.dueAt,
+          ).toLocaleDateString('vi-VN')}`,
+          href:
+            entry.item.type === 'ASSIGNMENT'
+              ? `/student/classes/${entry.course.classId}/assignments/${entry.item.id}`
+              : `/student/classes/${entry.course.classId}/learn`,
+          tone: entry.item.type === 'QUIZ' ? 'brand' : 'sun',
+        });
+      }
+    }
+    return list;
+  }, [studentPendingAll]);
+
+  const studentChartItems: BarChartItem[] = useMemo(() => {
+    return studentCourses.slice(0, 5).map((course) => {
+      const unlockedPct =
+        course.chapters.length > 0
+          ? Math.round(
+              (course.chapters.filter((ch) => ch.quizUnlocked || ch.bypassedNoVideo)
+                .length /
+                course.chapters.length) *
+                100,
+            )
+          : 0;
+      return {
+        key: course.classId,
+        label: course.classCode,
+        primary: Math.round(course.overallVideoPercent),
+        secondary: unlockedPct,
+        unit: '%',
+      };
+    });
+  }, [studentCourses]);
+
+  const handlePendingClick = (entry: {
+    course: StudentDashboardResponseDto['courses'][number];
+    item: StudentDashboardResponseDto['courses'][number]['pendingItems'][number];
+    gateLocked: boolean;
+  }) => {
+    if (entry.gateLocked) {
+      toast.error(
+        'Bạn cần xem tối thiểu 80% thời lượng video của chương này để mở khóa bài kiểm tra.',
+        'Chưa đủ điều kiện mở khóa',
+      );
+      router.push(`/student/classes/${entry.course.classId}/learn`);
+      return;
+    }
+    if (entry.item.type === 'ASSIGNMENT') {
+      router.push(
+        `/student/classes/${entry.course.classId}/assignments/${entry.item.id}`,
+      );
+      return;
+    }
+    router.push(
+      `/student/classes/${entry.course.classId}/quizzes/${entry.item.id}/attempt`,
+    );
+  };
+
+  if (!currentUser) {
+    return null;
+  }
 
   return (
     <div className="space-y-6">
-      {/* Authenticated User Summary Card */}
-      {currentUser ? (
-        <section className="rounded-xl border border-ptit-red-200 bg-gradient-to-r from-white via-white to-ptit-red-50/50 p-5 shadow-sm">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ptit-red-700 text-base font-bold text-white shadow-sm">
-                {currentUser.fullName.trim().slice(0, 2).toUpperCase()}
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg font-bold text-slate-900">
-                    {currentUser.fullName}
-                  </h2>
-                  <StatusBadge
-                    tone="ptit"
-                    label={ROLE_LABELS[currentUser.role]}
-                  />
-                  <StatusBadge
-                    tone={currentUser.status === UserStatus.ACTIVE ? 'success' : 'danger'}
-                    withDot
-                    label={
-                      currentUser.status === UserStatus.ACTIVE
-                        ? 'Đang hoạt động'
-                        : 'Vô hiệu hóa'
-                    }
-                  />
-                </div>
-                <p className="mt-1 text-xs text-slate-600">
-                  Tài khoản: <code className="font-mono font-semibold">{currentUser.username}</code>
-                  {' · '}
-                  Email: <span>{currentUser.email}</span>
-                  {currentUser.studentCode ? (
-                    <>
-                      {' · '}
-                      Mã SV: <code className="font-mono font-semibold">{currentUser.studentCode}</code>
-                    </>
-                  ) : null}
-                </p>
-              </div>
-            </div>
+      {/* Greeting Banner */}
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-brand-900/[0.08] bg-gradient-to-r from-white via-brand-50/40 to-sun-50/60 p-6 shadow-[0_2px_10px_rgba(17,74,34,0.03)] sm:flex-row sm:items-center">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Xin chào, {currentUser.fullName}
+            </h1>
+            <StatusBadge tone="brand" withDot label={ROLE_LABELS[activeRole]} />
+          </div>
+          <p className="mt-1 text-sm text-slate-600">
+            {activeRole === UserRole.STUDENT &&
+              'Hôm nay bạn muốn tiếp tục bài giảng hay hoàn thành bài tập nào?'}
+            {activeRole === UserRole.LECTURER &&
+              'Theo dõi lớp giảng dạy, chấm điểm và giám sát tiến độ sinh viên.'}
+            {activeRole === UserRole.CONTENT_MANAGER &&
+              'Quản lý kho khóa học mẫu, đề cương bài giảng và học liệu số.'}
+            {activeRole === UserRole.ACADEMIC_STAFF &&
+              'Điều phối lớp học phần, phân công giảng dạy và chốt điểm cuối kỳ.'}
+            {activeRole === UserRole.ADMIN &&
+              'Tổng quan vận hành hệ thống, người dùng và nhật ký an toàn.'}
+          </p>
+        </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/profile"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-ptit-red-300 hover:bg-ptit-red-50 hover:text-ptit-red-800"
-              >
-                <UserCircle className="h-4 w-4 text-ptit-red-700" />
-                <span>Hồ sơ &amp; Đổi mật khẩu</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              {currentUser.role === UserRole.ADMIN ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={loadingData || isLoading}
+            onClick={() => void loadDashboard()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-white px-3.5 py-2 text-xs font-semibold text-brand-800 transition hover:bg-brand-50 disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loadingData ? 'animate-spin' : ''}`}
+            />
+            <span>Làm mới</span>
+          </button>
+          <Link
+            href="/profile"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700"
+          >
+            <span>Hồ sơ cá nhân</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </section>
+
+      {errorMsg ? (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          {errorMsg}
+        </div>
+      ) : null}
+
+      {/* ROLE: STUDENT */}
+      {activeRole === UserRole.STUDENT ? (
+        <div className="space-y-5">
+          {/* Row 1 */}
+          <div className="grid gap-5 lg:grid-cols-12">
+            <div className="flex flex-col justify-between rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-500">
+                    Khóa học gần đây
+                  </span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
+                    <BookOpen className="h-4 w-4" />
+                  </span>
+                </div>
+
+                {featuredStudentCourse ? (
+                  <>
+                    <h2 className="mt-3 text-base font-bold text-slate-900">
+                      {featuredStudentCourse.courseTitle}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {featuredStudentCourse.classCode} · GV:{' '}
+                      {featuredStudentCourse.lecturerName}
+                    </p>
+                    <div className="mt-4">
+                      <div className="flex items-center justify-between text-xs font-semibold">
+                        <span className="text-slate-600">Tiến độ video</span>
+                        <span className="text-brand-700">
+                          {Math.round(featuredStudentCourse.overallVideoPercent)}%
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-brand-100">
+                        <div
+                          className="h-full rounded-full bg-brand-600 transition-all"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.max(0, featuredStudentCourse.overallVideoPercent),
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                      <p className="mt-2 text-[11px] text-slate-500">
+                        Đã mở{' '}
+                        {
+                          featuredStudentCourse.chapters.filter(
+                            (ch) => ch.quizUnlocked || ch.bypassedNoVideo,
+                          ).length
+                        }
+                        /{featuredStudentCourse.chapters.length} chương học
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-4 text-xs text-slate-500">
+                    Bạn chưa ghi danh vào lớp học phần nào.
+                  </p>
+                )}
+              </div>
+
+              {featuredStudentCourse ? (
                 <Link
-                  href="/admin/users"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-ptit-red-800"
+                  href={`/student/classes/${featuredStudentCourse.classId}/learn`}
+                  className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-700"
                 >
-                  <Users className="h-4 w-4" />
-                  <span>Quản trị người dùng (SCR-03)</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <PlayCircle className="h-4 w-4" />
+                  <span>Tiếp tục học</span>
                 </Link>
               ) : null}
             </div>
-          </div>
-        </section>
-      ) : null}
 
-      {/* Role-Tailored Phase 3 Quick Actions */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Tác vụ nhanh theo vai trò ({ROLE_LABELS[activeRole]})
-            </h2>
-            <p className="text-xs text-slate-500">
-              Truy cập nhanh toàn bộ các màn hình nghiệp vụ v0.1 dành cho bạn.
-            </p>
-          </div>
-          <StatusBadge tone="success" withDot label="19/19 màn hình Live (v0.1 Complete)" />
-        </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {roleQuickActions.map((action, idx) => {
-            const Icon = action.icon;
-            return (
-              <Link
-                key={`${action.code}-${idx}`}
-                href={action.href}
-                className="group flex flex-col justify-between rounded-xl border border-ptit-red-200 bg-ptit-red-50/30 p-4 transition hover:border-ptit-red-400 hover:bg-white hover:shadow-sm"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded bg-ptit-red-700 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
-                      {action.code}
-                    </span>
-                    <Icon className="h-4 w-4 text-ptit-red-700" />
-                  </div>
-                  <h3 className="mt-2.5 text-sm font-bold text-slate-900 group-hover:text-ptit-red-800">
-                    {action.title}
+            <div className="flex flex-col justify-between rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Đầu mục đánh giá gần đây
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                    {action.description}
-                  </p>
+                  <Link
+                    href="/student/progress"
+                    className="text-xs font-semibold text-brand-700 hover:underline"
+                  >
+                    Xem tất cả
+                  </Link>
                 </div>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-ptit-red-700">
-                  <span>{action.cta}</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* Top status summary cards */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              Trạng thái Cơ sở dữ liệu
-            </span>
-            <Database className="h-4 w-4 text-ptit-red-700" />
-          </div>
-          <div className="mt-2 flex items-center gap-2">
-            <span className="text-xl font-bold text-slate-900">
-              DB: {dbEnabled ? 'ON' : 'OFF'}
-            </span>
-            <StatusBadge
-              tone={systemState?.dbConnected ? 'success' : 'warning'}
-              label={systemState?.dbConnected ? 'Đã kết nối' : 'Chưa kết nối DB'}
-            />
-          </div>
-          <p className="mt-1.5 text-xs text-slate-500">
-            Adapter: <code className="font-mono">{provider.mode}</code>
-          </p>
-        </div>
+                {featuredStudentCourse &&
+                (featuredStudentCourse.quizzes.length > 0 ||
+                  featuredStudentCourse.assignments.length > 0) ? (
+                  <ul className="mt-3 space-y-2.5">
+                    {featuredStudentCourse.quizzes.slice(0, 2).map((q) => (
+                      <li
+                        key={q.quizId}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-brand-100 bg-brand-50/40 px-3 py-2 text-xs"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-700">
+                            <ClipboardCheck className="h-3.5 w-3.5" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-slate-900">
+                              {q.title}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              {q.attemptsUsed} lượt làm
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 font-mono font-bold text-brand-700">
+                          {q.bestScore !== null ? q.bestScore.toFixed(1) : '—'}
+                        </span>
+                      </li>
+                    ))}
+                    {featuredStudentCourse.assignments.slice(0, 1).map((a) => (
+                      <li
+                        key={a.assignmentId}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-sun-200 bg-sun-50/70 px-3 py-2 text-xs"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sun-200 text-sun-800">
+                            <FileText className="h-3.5 w-3.5" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-slate-900">
+                              {a.title}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              Hạn: {new Date(a.deadline).toLocaleDateString('vi-VN')}
+                            </p>
+                          </div>
+                        </div>
+                        <Link
+                          href={`/student/classes/${featuredStudentCourse.classId}/assignments/${a.assignmentId}`}
+                          className="shrink-0 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-brand-700 shadow-xs hover:bg-brand-50"
+                        >
+                          Mở
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-4 text-xs text-slate-500">
+                    Chưa có bài kiểm tra hoặc bài tập nào.
+                  </p>
+                )}
+              </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              Chế độ vận hành (Runtime Mode)
-            </span>
-            <Layers className="h-4 w-4 text-ptit-red-700" />
-          </div>
-          <div className="mt-2 flex items-center gap-2">
-            <span className="text-xl font-bold text-slate-900">
-              {isDbFull ? 'DB+FE+BE' : 'LocalStorage+BE'}
-            </span>
-          </div>
-          <p className="mt-1.5 text-xs text-slate-500">
-            Phiên bản trạng thái:{' '}
-            <span className="font-semibold">v{systemState?.stateVersion ?? 0}</span>
-          </p>
-        </div>
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-brand-100 pt-3 text-center">
+                <div className="rounded-xl bg-brand-50 p-2">
+                  <p className="text-lg font-bold text-brand-800">
+                    {studentDashboard?.totalClasses ?? 0}
+                  </p>
+                  <p className="text-[11px] text-slate-600">Lớp đang học</p>
+                </div>
+                <div className="rounded-xl bg-sun-100 p-2">
+                  <p className="text-lg font-bold text-sun-800">
+                    {studentDashboard?.totalPendingItems ?? 0}
+                  </p>
+                  <p className="text-[11px] text-sun-800">Việc đang chờ</p>
+                </div>
+              </div>
+            </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              Kết nối Máy chủ API
-            </span>
-            <Server className="h-4 w-4 text-ptit-red-700" />
-          </div>
-          <div className="mt-2 flex items-center gap-2">
-            <span className="text-xl font-bold text-slate-900">
-              {apiOnline ? 'Online' : 'Offline'}
-            </span>
-            <StatusBadge
-              tone={systemState?.seeded ? 'success' : 'neutral'}
-              label={systemState?.seeded ? 'Đã nạp Seed' : 'Chưa Seed'}
-            />
-          </div>
-          <p className="mt-1.5 truncate text-xs text-slate-500">
-            Cập nhật:{' '}
-            {systemState?.lastUpdatedAt
-              ? new Date(systemState.lastUpdatedAt).toLocaleString('vi-VN')
-              : 'Chưa có dữ liệu'}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              Tổng bản ghi (BE / Local)
-            </span>
-            <HardDrive className="h-4 w-4 text-ptit-red-700" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-xl font-bold text-slate-900">
-              {totalBackendRecords}
-            </span>
-            <span className="text-sm text-slate-400">/</span>
-            <span className="text-base font-semibold text-ptit-red-700">
-              {totalLocalRecords} local
-            </span>
-          </div>
-          <p className="mt-1.5 text-xs text-slate-500">
-            Vai trò hiện tại: <strong>{ROLE_LABELS[activeRole]}</strong>
-          </p>
-        </div>
-      </section>
-
-      {/* Interactive Dual-Mode Control Panel */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Thao tác kiểm thử Dual-Mode &amp; Đồng bộ Snapshot
-            </h2>
-            <p className="mt-0.5 text-sm text-slate-500">
-              Chuyển đổi giữa <code>DB+FE+BE</code> và <code>LocalStorage+BE</code>,
-              nạp dữ liệu mẫu hoặc khôi phục trạng thái rỗng.
-            </p>
+            <div className="lg:col-span-4">
+              <MiniCalendarWidget events={studentCalendarEvents} />
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={isMutating || !apiOnline}
-              onClick={() => void toggleDbMode(!dbEnabled)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Database className="h-4 w-4 text-ptit-red-700" />
-              <span>{dbEnabled ? 'Tắt DB (Về Hybrid)' : 'Bật DB (DB+FE+BE)'}</span>
-            </button>
+          {/* Row 2 */}
+          <div className="grid gap-5 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <VerticalBarChartWidget
+                title="Tiến độ theo lớp học phần"
+                subtitle="So sánh tỷ lệ xem video và mở khóa chương"
+                primaryLabel="Video (%)"
+                secondaryLabel="Mở khóa (%)"
+                items={studentChartItems}
+                maxScale={100}
+              />
+            </div>
 
-            <button
-              type="button"
-              disabled={isMutating || !apiOnline}
-              onClick={() => void seedDemo()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-ptit-red-800 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Sparkles className="h-4 w-4" />
-              <span>Seed Demo</span>
-            </button>
+            <div className="lg:col-span-3">
+              <PerformanceGaugeWidget
+                title="Kết quả tạm tính"
+                subtitle="Điểm trung bình các môn"
+                value={studentDashboard?.overallProvisionalAverage ?? null}
+                maxValue={10}
+                caption="Điểm tạm tính chỉ mang tính tham khảo, không phải điểm chính thức."
+              />
+            </div>
 
-            <button
-              type="button"
-              disabled={isMutating || !apiOnline}
-              onClick={() => void resetDemo()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <RotateCcw className="h-4 w-4" />
-              <span>Reset Demo</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={isLoading || isMutating}
-              onClick={() => void refreshState()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-              <span>Làm mới</span>
-            </button>
-          </div>
-        </div>
-
-        {lastError ? (
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
-            <strong>Lưu ý kết nối:</strong> {lastError}
-          </div>
-        ) : null}
-      </section>
-
-      {/* Collection Counts Comparison Table */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Đối soát số lượng bản ghi (Backend vs LocalStorage)
-            </h2>
-            <p className="text-xs text-slate-500">
-              Tiền tố khóa lưu trữ trình duyệt:{' '}
-              <code className="font-mono text-ptit-red-700">lms_ctech_v01_*</code>
-            </p>
-          </div>
-          <StatusBadge tone="ptit" label="10 bảng dữ liệu lõi" />
-        </div>
-
-        {!backendCounts && totalLocalRecords === 0 ? (
-          <div className="p-6">
-            <EmptyState
-              title="Chưa có dữ liệu thống kê"
-              description="Khởi động Backend API hoặc nhấn Seed Demo để đồng bộ dữ liệu mẫu giữa máy chủ và LocalStorage."
-            />
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="px-5 py-3">Tập dữ liệu (Collection)</th>
-                  <th className="px-5 py-3">Giai đoạn</th>
-                  <th className="px-5 py-3 text-right">Backend API</th>
-                  <th className="px-5 py-3 text-right">LocalStorage</th>
-                  <th className="px-5 py-3 text-right">Trạng thái khớp</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
-                {COLLECTION_ROWS.map((row) => {
-                  const beCount = backendCounts?.[row.key] ?? 0;
-                  const lsCount = localCounts[row.key] ?? 0;
-                  const inSync = beCount === lsCount;
-                  return (
-                    <tr key={row.key} className="hover:bg-slate-50/70">
-                      <td className="px-5 py-3 font-medium text-slate-900">
-                        {row.label}
-                      </td>
-                      <td className="px-5 py-3 text-xs text-slate-500">{row.phase}</td>
-                      <td className="px-5 py-3 text-right font-mono font-semibold text-slate-800">
-                        {beCount}
-                      </td>
-                      <td className="px-5 py-3 text-right font-mono font-semibold text-ptit-red-700">
-                        {lsCount}
-                      </td>
-                      <td className="px-5 py-3 text-right">
-                        <StatusBadge
-                          tone={inSync ? 'success' : 'warning'}
-                          label={inSync ? 'Đồng bộ' : 'Chênh lệch'}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {/* 19-Screen Roadmap Grid */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Lộ trình 19 Màn hình LMS CTech (SCR-01 → SCR-19)
-            </h2>
-            <p className="text-xs text-slate-500">
-              Đang làm nổi bật các màn hình thuộc vai trò:{' '}
-              <strong className="text-ptit-red-700">
-                {ROLE_LABELS[activeRole]}
-              </strong>
-            </p>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <Activity className="h-4 w-4 text-emerald-600" />
-            <span>19/19 màn hình Live (v0.1 Complete): SCR-01 → SCR-19</span>
-          </div>
-        </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {ROADMAP_SCREENS.map((screen) => {
-            const isHighlighted =
-              screen.role === activeRole || screen.role === 'ALL';
-            const isLive = screen.status === 'LIVE';
-            const canOpen =
-              isLive &&
-              Boolean(screen.href) &&
-              (screen.role !== UserRole.ADMIN || activeRole === UserRole.ADMIN);
-
-            const cardBody = (
-              <>
-                <div className="flex items-start justify-between gap-2">
-                  <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
-                    {screen.code}
-                  </span>
+            <div className="flex flex-col justify-between rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Danh sách việc cần làm
+                  </h3>
                   <StatusBadge
-                    tone={isLive ? 'success' : 'neutral'}
-                    label={isLive ? `Phase ${screen.phase} Live` : `Phase ${screen.phase}`}
+                    tone={studentPendingAll.length > 0 ? 'sun' : 'success'}
+                    label={`${studentPendingAll.length} việc`}
                   />
                 </div>
-                <h3 className="mt-2.5 text-sm font-semibold text-slate-900">
-                  {screen.title}
+
+                {studentPendingAll.length === 0 ? (
+                  <div className="mt-6 flex flex-col items-center rounded-xl bg-brand-50/70 p-5 text-center">
+                    <CheckCircle2 className="h-7 w-7 text-brand-600" />
+                    <p className="mt-2 text-xs font-semibold text-brand-900">
+                      Bạn đã hoàn thành tất cả đầu việc hiện tại!
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="mt-3 space-y-2">
+                    {studentPendingAll.slice(0, 4).map((entry) => (
+                      <li key={`${entry.item.type}-${entry.item.id}`}>
+                        <button
+                          type="button"
+                          onClick={() => handlePendingClick(entry)}
+                          className="flex w-full items-start justify-between gap-2 rounded-xl border border-brand-100 px-3 py-2.5 text-left transition hover:border-brand-300 hover:bg-brand-50/50"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold text-slate-900">
+                              {entry.item.title}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-slate-500">
+                              {entry.course.classCode}
+                              {entry.item.dueAt
+                                ? ` · Hạn ${new Date(
+                                    entry.item.dueAt,
+                                  ).toLocaleDateString('vi-VN')}`
+                                : ''}
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              entry.gateLocked
+                                ? 'bg-sun-100 text-sun-800'
+                                : 'bg-brand-100 text-brand-800'
+                            }`}
+                          >
+                            {entry.gateLocked ? 'Cần 80% video' : 'Mở ngay'}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <Link
+                href="/student/progress"
+                className="mt-4 inline-flex items-center justify-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+              >
+                <span>Xem chi tiết tiến độ học tập</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Row 3 */}
+          <div className="grid gap-5 lg:grid-cols-12">
+            <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Lớp học phần của tôi
                 </h3>
-                <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                  <span>
-                    {screen.role === 'ALL'
-                      ? 'Tất cả vai trò'
-                      : ROLE_LABELS[screen.role]}
-                  </span>
-                  {isLive ? (
-                    <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      {canOpen ? 'Mở màn hình' : 'Sẵn sàng'}
-                    </span>
-                  ) : null}
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      type="text"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      placeholder="Tìm lớp..."
+                      className="h-8 w-40 rounded-lg border border-brand-200 bg-brand-50/40 pl-8 pr-2.5 text-xs focus:border-brand-600 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <Link
+                    href="/student/classes"
+                    className="text-xs font-semibold text-brand-700 hover:underline"
+                  >
+                    Tất cả
+                  </Link>
+                </div>
+              </div>
+
+              {filteredStudentCourses.length === 0 ? (
+                <div className="mt-4">
+                  <EmptyState
+                    title="Chưa có lớp học phù hợp"
+                    description="Bạn có thể xem danh sách lớp học hoặc làm mới dữ liệu."
+                  />
+                </div>
+              ) : (
+                <div className="mt-4 space-y-2.5">
+                  {filteredStudentCourses.slice(0, 3).map((cls, index) => (
+                    <Link
+                      key={cls.classId}
+                      href={`/student/classes/${cls.classId}/learn`}
+                      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 transition ${
+                        index === 0
+                          ? 'border-brand-400 bg-brand-50/40 shadow-xs'
+                          : 'border-slate-200 bg-white hover:border-brand-200 hover:bg-brand-50/20'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
+                          <GraduationCap className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <p
+                            className={`truncate text-sm font-bold ${
+                              index === 0 ? 'text-brand-800' : 'text-slate-900'
+                            }`}
+                          >
+                            {cls.className}
+                          </p>
+                          <p className="truncate text-xs text-slate-500">
+                            {cls.classCode} · {cls.chapters.length} chương ·{' '}
+                            {cls.quizzes.length + cls.assignments.length} bài đánh giá
+                          </p>
+                        </div>
+                      </div>
+                      <StatusBadge
+                        tone={cls.classStatus === ClassStatus.CLOSED ? 'neutral' : 'brand'}
+                        label={`${Math.round(cls.overallVideoPercent)}% video`}
+                      />
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900">Sắp đến hạn</h3>
+                <Clock className="h-4 w-4 text-sun-500" />
+              </div>
+
+              {studentPendingAll.length === 0 ? (
+                <p className="mt-6 text-center text-xs text-slate-500">
+                  Hiện không có bài kiểm tra hay bài tập nào sắp hết hạn.
+                </p>
+              ) : (
+                <div className="mt-4 space-y-2.5">
+                  {studentPendingAll.slice(0, 3).map((entry) => (
+                    <div
+                      key={`upcoming-${entry.item.type}-${entry.item.id}`}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-sun-200 bg-sun-50/60 p-3.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-slate-900">
+                          {entry.item.title}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-600">
+                          {entry.course.classCode}
+                          {entry.item.dueAt
+                            ? ` · ${new Date(entry.item.dueAt).toLocaleString(
+                                'vi-VN',
+                              )}`
+                            : ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handlePendingClick(entry)}
+                        className="shrink-0 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-700"
+                      >
+                        {entry.gateLocked ? 'Học ngay' : 'Tham gia'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ROLE: LECTURER */}
+      {activeRole === UserRole.LECTURER ? (
+        <LecturerDashboardSection
+          classes={classes}
+          monitor={classMonitor}
+        />
+      ) : null}
+
+      {/* ROLE: CONTENT MANAGER */}
+      {activeRole === UserRole.CONTENT_MANAGER ? (
+        <ContentManagerDashboardSection courses={courses} />
+      ) : null}
+
+      {/* ROLE: ACADEMIC STAFF */}
+      {activeRole === UserRole.ACADEMIC_STAFF ? (
+        <AcademicStaffDashboardSection classes={classes} />
+      ) : null}
+
+      {/* ROLE: ADMIN */}
+      {activeRole === UserRole.ADMIN ? (
+        <AdminDashboardSection
+          recentUsers={recentUsers}
+          totalUsers={totalUsers}
+          courses={courses}
+          classes={classes}
+          auditCount={systemState?.counts.audit_logs ?? 0}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function LecturerDashboardSection({
+  classes,
+  monitor,
+}: {
+  classes: ClassWithDetailsDto[];
+  monitor: ClassMonitorResponseDto | null;
+}) {
+  const featured = classes[0] ?? null;
+  const chartItems: BarChartItem[] = (monitor?.scoreDistribution ?? []).map(
+    (b) => ({
+      key: b.label,
+      label: b.label,
+      primary: b.count,
+      unit: ' SV',
+    }),
+  );
+
+  const attentionStudents = (monitor?.students ?? [])
+    .filter((s) => s.pendingCount > 0 || s.overallVideoPercent < 80)
+    .slice(0, 4);
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="flex flex-col justify-between rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-4">
+          <div>
+            <span className="text-xs font-semibold text-slate-500">
+              Lớp phụ trách tiêu biểu
+            </span>
+            {featured ? (
+              <>
+                <h2 className="mt-2 text-base font-bold text-slate-900">
+                  {featured.name}
+                </h2>
+                <p className="mt-0.5 text-xs text-brand-700">
+                  {featured.code} · {featured.courseTitle}
+                </p>
+                <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-xl bg-brand-50 p-3">
+                    <p className="text-slate-500">Sĩ số</p>
+                    <p className="mt-0.5 text-lg font-bold text-brand-800">
+                      {featured.enrolledCount}/{featured.maxStudents}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-sun-50 p-3">
+                    <p className="text-sun-800">Tài liệu</p>
+                    <p className="mt-0.5 text-sm font-bold text-sun-800">
+                      {formatBytes(featured.supplementaryUsedBytes || 0)}
+                    </p>
+                  </div>
                 </div>
               </>
-            );
-
-            const baseClass = `flex flex-col justify-between rounded-xl border p-3.5 transition ${
-              isHighlighted
-                ? 'border-ptit-red-200 bg-ptit-red-50/40'
-                : 'border-slate-200 bg-white'
-            }`;
-
-            if (canOpen && screen.href) {
-              return (
-                <Link
-                  key={screen.code}
-                  href={screen.href}
-                  className={`${baseClass} hover:border-ptit-red-400 hover:shadow-sm`}
-                >
-                  {cardBody}
-                </Link>
-              );
-            }
-
-            return (
-              <div key={screen.code} className={baseClass}>
-                {cardBody}
-              </div>
-            );
-          })}
+            ) : (
+              <p className="mt-4 text-xs text-slate-500">
+                Chưa có lớp học phần được phân công.
+              </p>
+            )}
+          </div>
+          {featured ? (
+            <Link
+              href={`/lecturer/classes/${featured.id}/quizzes`}
+              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-brand-700"
+            >
+              <span>Quản lý đánh giá</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          ) : null}
         </div>
-      </section>
+
+        <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-4">
+          <h3 className="text-sm font-bold text-slate-900">Tổng hợp giảng dạy</h3>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-brand-100 bg-brand-50/50 p-3">
+              <p className="text-[11px] text-slate-500">Tổng lớp phụ trách</p>
+              <p className="mt-1 text-xl font-bold text-slate-900">
+                {classes.length}
+              </p>
+            </div>
+            <div className="rounded-xl border border-sun-200 bg-sun-50 p-3">
+              <p className="text-[11px] text-sun-800">Đang mở</p>
+              <p className="mt-1 text-xl font-bold text-sun-800">
+                {classes.filter((c) => c.status === ClassStatus.OPEN).length}
+              </p>
+            </div>
+            <div className="rounded-xl border border-brand-100 bg-white p-3">
+              <p className="text-[11px] text-slate-500">SV đang theo dõi</p>
+              <p className="mt-1 text-xl font-bold text-brand-700">
+                {monitor?.totalStudents ?? 0}
+              </p>
+            </div>
+            <div className="rounded-xl border border-brand-100 bg-white p-3">
+              <p className="text-[11px] text-slate-500">Video TB lớp</p>
+              <p className="mt-1 text-xl font-bold text-brand-700">
+                {Math.round(monitor?.averageVideoPercent ?? 0)}%
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4">
+          <MiniCalendarWidget title="Lịch giảng dạy" />
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <VerticalBarChartWidget
+            title="Phổ điểm tạm tính"
+            subtitle={monitor?.classInfo.name ?? 'Phân bố điểm sinh viên'}
+            primaryLabel="Số sinh viên"
+            items={chartItems}
+          />
+        </div>
+        <div className="lg:col-span-3">
+          <PerformanceGaugeWidget
+            title="Điểm trung bình lớp"
+            subtitle="Tính trên điểm đã công bố"
+            value={monitor?.averageProvisionalScore ?? null}
+            maxValue={10}
+            caption="Số liệu tạm tính hỗ trợ theo dõi chất lượng lớp học."
+          />
+        </div>
+        <div className="flex flex-col justify-between rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-4">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Tác vụ giảng viên</h3>
+            <div className="mt-3 space-y-2">
+              <Link
+                href="/lecturer/classes"
+                className="flex items-center justify-between rounded-xl border border-brand-100 bg-brand-50/40 px-3.5 py-2.5 text-xs font-semibold text-slate-800 hover:bg-brand-50"
+              >
+                <span>Danh sách lớp giảng dạy</span>
+                <ArrowRight className="h-3.5 w-3.5 text-brand-600" />
+              </Link>
+              <Link
+                href="/lecturer/progress"
+                className="flex items-center justify-between rounded-xl border border-brand-100 bg-brand-50/40 px-3.5 py-2.5 text-xs font-semibold text-slate-800 hover:bg-brand-50"
+              >
+                <span>Giám sát tiến độ &amp; Phổ điểm</span>
+                <ArrowRight className="h-3.5 w-3.5 text-brand-600" />
+              </Link>
+              <Link
+                href="/academic/classes/closure"
+                className="flex items-center justify-between rounded-xl border border-sun-200 bg-sun-50 px-3.5 py-2.5 text-xs font-semibold text-sun-800 hover:bg-sun-100"
+              >
+                <span>Xem trước điều kiện đóng lớp</span>
+                <Lock className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-7">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Lớp giảng dạy</h3>
+            <Link
+              href="/lecturer/classes"
+              className="text-xs font-semibold text-brand-700 hover:underline"
+            >
+              Xem tất cả
+            </Link>
+          </div>
+          <div className="mt-4 space-y-2.5">
+            {classes.slice(0, 3).map((cls) => (
+              <Link
+                key={cls.id}
+                href={`/lecturer/classes/${cls.id}/quizzes`}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 p-3.5 transition hover:border-brand-300 hover:bg-brand-50/30"
+              >
+                <div>
+                  <p className="text-sm font-bold text-slate-900">{cls.name}</p>
+                  <p className="text-xs text-slate-500">
+                    {cls.code} · {cls.enrolledCount}/{cls.maxStudents} sinh viên
+                  </p>
+                </div>
+                <StatusBadge
+                  tone={cls.status === ClassStatus.CLOSED ? 'neutral' : 'success'}
+                  withDot
+                  label={cls.status === ClassStatus.CLOSED ? 'Đã đóng' : 'Đang mở'}
+                />
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Sinh viên cần lưu ý</h3>
+            <Link
+              href="/lecturer/progress"
+              className="text-xs font-semibold text-brand-700 hover:underline"
+            >
+              Chi tiết
+            </Link>
+          </div>
+          <div className="mt-4 space-y-2">
+            {attentionStudents.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                Các sinh viên đều đang theo kịp tiến độ lớp.
+              </p>
+            ) : (
+              attentionStudents.map((s) => (
+                <div
+                  key={s.studentId}
+                  className="flex items-center justify-between rounded-xl border border-sun-200 bg-sun-50/60 px-3 py-2 text-xs"
+                >
+                  <div>
+                    <p className="font-semibold text-slate-900">{s.fullName}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {s.studentCode} · Video {Math.round(s.overallVideoPercent)}%
+                    </p>
+                  </div>
+                  <StatusBadge tone="warning" label={`${s.pendingCount} chờ`} />
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ContentManagerDashboardSection({ courses }: { courses: CourseEntity[] }) {
+  const publishedCount = courses.filter(
+    (c) => c.status === CourseStatus.PUBLISHED,
+  ).length;
+  const draftCount = courses.filter(
+    (c) => c.status === CourseStatus.DRAFT,
+  ).length;
+  const publishRate =
+    courses.length > 0 ? Math.round((publishedCount / courses.length) * 100) : 0;
+
+  const chartItems: BarChartItem[] = courses.slice(0, 5).map((course) => ({
+    key: course.id,
+    label: course.code,
+    primary: course.chapters.length,
+    secondary: course.chapters.reduce((sum, ch) => sum + ch.lessons.length, 0),
+  }));
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-4">
+          <h3 className="text-sm font-bold text-slate-900">Thống kê học liệu</h3>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-brand-50 p-3">
+              <p className="text-[11px] text-slate-500">Tổng khóa học</p>
+              <p className="mt-1 text-2xl font-bold text-brand-800">
+                {courses.length}
+              </p>
+            </div>
+            <div className="rounded-xl bg-sun-100 p-3">
+              <p className="text-[11px] text-sun-800">Bản nháp</p>
+              <p className="mt-1 text-2xl font-bold text-sun-800">{draftCount}</p>
+            </div>
+          </div>
+          <Link
+            href="/content/courses"
+            className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-brand-700"
+          >
+            <FolderKanban className="h-4 w-4" />
+            <span>Mở kho khóa học</span>
+          </Link>
+        </div>
+
+        <div className="lg:col-span-4">
+          <PerformanceGaugeWidget
+            title="Tỷ lệ xuất bản"
+            subtitle="Khóa học sẵn sàng giảng dạy"
+            value={publishRate}
+            maxValue={100}
+            suffix="%"
+          />
+        </div>
+
+        <div className="lg:col-span-4">
+          <MiniCalendarWidget title="Lịch biên tập" />
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <VerticalBarChartWidget
+            title="Cấu trúc khóa học"
+            subtitle="Số chương và bài học theo từng môn"
+            primaryLabel="Số chương"
+            secondaryLabel="Số bài học"
+            items={chartItems}
+          />
+        </div>
+
+        <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Khóa học gần đây</h3>
+            <Link
+              href="/content/courses"
+              className="text-xs font-semibold text-brand-700 hover:underline"
+            >
+              Xem tất cả
+            </Link>
+          </div>
+          <div className="mt-4 space-y-2.5">
+            {courses.slice(0, 4).map((course) => (
+              <Link
+                key={course.id}
+                href={`/content/courses/${course.id}`}
+                className="flex items-center justify-between rounded-xl border border-slate-200 p-3 transition hover:border-brand-300 hover:bg-brand-50/30"
+              >
+                <div>
+                  <p className="text-xs font-bold text-slate-900">
+                    {course.title}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    {course.code} · {course.chapters.length} chương
+                  </p>
+                </div>
+                <StatusBadge
+                  tone={
+                    course.status === CourseStatus.PUBLISHED
+                      ? 'success'
+                      : course.status === CourseStatus.DRAFT
+                        ? 'warning'
+                        : 'neutral'
+                  }
+                  label={
+                    course.status === CourseStatus.PUBLISHED
+                      ? 'Đã xuất bản'
+                      : course.status === CourseStatus.DRAFT
+                        ? 'Bản nháp'
+                        : 'Lưu trữ'
+                  }
+                />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AcademicStaffDashboardSection({
+  classes,
+}: {
+  classes: ClassWithDetailsDto[];
+}) {
+  const openClasses = classes.filter((c) => c.status === ClassStatus.OPEN);
+  const closedClasses = classes.filter((c) => c.status === ClassStatus.CLOSED);
+  const totalEnrolled = classes.reduce((s, c) => s + c.enrolledCount, 0);
+  const totalCap = classes.reduce((s, c) => s + c.maxStudents, 0);
+  const fillRate = totalCap > 0 ? Math.round((totalEnrolled / totalCap) * 100) : 0;
+
+  const chartItems: BarChartItem[] = classes.slice(0, 5).map((cls) => ({
+    key: cls.id,
+    label: cls.code,
+    primary: cls.enrolledCount,
+    secondary: cls.maxStudents,
+  }));
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-4">
+          <h3 className="text-sm font-bold text-slate-900">Điều phối lớp học phần</h3>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-brand-50 p-3">
+              <p className="text-[11px] text-slate-500">Đang mở</p>
+              <p className="mt-1 text-2xl font-bold text-brand-800">
+                {openClasses.length}
+              </p>
+            </div>
+            <div className="rounded-xl bg-sun-100 p-3">
+              <p className="text-[11px] text-sun-800">Đã đóng</p>
+              <p className="mt-1 text-2xl font-bold text-sun-800">
+                {closedClasses.length}
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Link
+              href="/academic/classes"
+              className="inline-flex items-center justify-center rounded-xl bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700"
+            >
+              Quản lý lớp
+            </Link>
+            <Link
+              href="/academic/classes/closure"
+              className="inline-flex items-center justify-center rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-100"
+            >
+              Chốt điểm
+            </Link>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4">
+          <PerformanceGaugeWidget
+            title="Tỷ lệ lấp đầy sĩ số"
+            subtitle={`${totalEnrolled}/${totalCap} sinh viên`}
+            value={fillRate}
+            maxValue={100}
+            suffix="%"
+          />
+        </div>
+
+        <div className="lg:col-span-4">
+          <MiniCalendarWidget title="Lịch học vụ" />
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <VerticalBarChartWidget
+            title="Sĩ số theo lớp học phần"
+            subtitle="So sánh đã ghi danh và chỉ tiêu tối đa"
+            primaryLabel="Đã ghi danh"
+            secondaryLabel="Sĩ số tối đa"
+            items={chartItems}
+          />
+        </div>
+
+        <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] lg:col-span-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Danh sách lớp học phần</h3>
+            <Link
+              href="/academic/classes"
+              className="text-xs font-semibold text-brand-700 hover:underline"
+            >
+              Quản lý chi tiết
+            </Link>
+          </div>
+          <div className="mt-4 space-y-2.5">
+            {classes.slice(0, 4).map((cls) => (
+              <Link
+                key={cls.id}
+                href={`/academic/classes/${cls.id}`}
+                className="flex items-center justify-between rounded-xl border border-slate-200 p-3 transition hover:border-brand-300 hover:bg-brand-50/30"
+              >
+                <div>
+                  <p className="text-xs font-bold text-slate-900">{cls.name}</p>
+                  <p className="text-[11px] text-slate-500">
+                    {cls.code} · GV: {cls.lecturerName} · {cls.enrolledCount}/
+                    {cls.maxStudents} SV
+                  </p>
+                </div>
+                <StatusBadge
+                  tone={cls.status === ClassStatus.CLOSED ? 'neutral' : 'success'}
+                  label={cls.status === ClassStatus.CLOSED ? 'Đã đóng' : 'Đang mở'}
+                />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AdminDashboardSection({
+  recentUsers,
+  totalUsers,
+  courses,
+  classes,
+  auditCount,
+}: {
+  recentUsers: PublicUser[];
+  totalUsers: number;
+  courses: CourseEntity[];
+  classes: ClassWithDetailsDto[];
+  auditCount: number;
+}) {
+  const activeUsersCount = recentUsers.filter(
+    (u) => u.status === UserStatus.ACTIVE,
+  ).length;
+  const activeRatio =
+    recentUsers.length > 0
+      ? Math.round((activeUsersCount / recentUsers.length) * 100)
+      : 100;
+
+  const chartItems: BarChartItem[] = [
+    { key: 'users', label: 'Tài khoản', primary: totalUsers },
+    { key: 'courses', label: 'Khóa học', primary: courses.length },
+    { key: 'classes', label: 'Lớp học', primary: classes.length },
+    { key: 'logs', label: 'Nhật ký', primary: auditCount },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span>Tổng tài khoản</span>
+            <Users className="h-4 w-4 text-brand-600" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900">{totalUsers}</p>
+          <Link
+            href="/admin/users"
+            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+          >
+            <span>Quản lý người dùng</span>
+            <ArrowRight className="h-3 w-3" />
+          </Link>
+        </div>
+
+        <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span>Khóa học mẫu</span>
+            <FolderKanban className="h-4 w-4 text-brand-600" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900">{courses.length}</p>
+          <Link
+            href="/content/courses"
+            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+          >
+            <span>Mở kho khóa học</span>
+            <ArrowRight className="h-3 w-3" />
+          </Link>
+        </div>
+
+        <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span>Lớp học phần</span>
+            <Award className="h-4 w-4 text-sun-500" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900">{classes.length}</p>
+          <Link
+            href="/academic/classes"
+            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+          >
+            <span>Điều phối lớp học</span>
+            <ArrowRight className="h-3 w-3" />
+          </Link>
+        </div>
+
+        <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span>Nhật ký hệ thống</span>
+            <Activity className="h-4 w-4 text-brand-600" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900">{auditCount}</p>
+          <Link
+            href="/admin/audit-logs"
+            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+          >
+            <span>Tra cứu nhật ký</span>
+            <ArrowRight className="h-3 w-3" />
+          </Link>
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <VerticalBarChartWidget
+            title="Quy mô dữ liệu toàn hệ thống"
+            subtitle="Số lượng bản ghi lõi đang hoạt động"
+            primaryLabel="Số bản ghi"
+            items={chartItems}
+          />
+        </div>
+        <div className="lg:col-span-3">
+          <PerformanceGaugeWidget
+            title="Tài khoản hoạt động"
+            subtitle="Trên danh sách mới nhất"
+            value={activeRatio}
+            maxValue={100}
+            suffix="%"
+          />
+        </div>
+        <div className="lg:col-span-4">
+          <MiniCalendarWidget title="Lịch vận hành" />
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-slate-900">Tài khoản gần đây</h3>
+          <Link
+            href="/admin/users"
+            className="text-xs font-semibold text-brand-700 hover:underline"
+          >
+            Xem toàn bộ
+          </Link>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {recentUsers.map((user) => (
+            <div
+              key={user.id}
+              className="flex items-center justify-between gap-2 rounded-xl border border-brand-100 bg-brand-50/30 px-3.5 py-2.5 text-xs"
+            >
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-slate-900">
+                  {user.fullName}
+                </p>
+                <p className="truncate text-[11px] text-slate-500">
+                  {ROLE_LABELS[user.role]}
+                </p>
+              </div>
+              <StatusBadge
+                tone={user.status === UserStatus.ACTIVE ? 'success' : 'danger'}
+                label={user.status === UserStatus.ACTIVE ? 'Hoạt động' : 'Khóa'}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

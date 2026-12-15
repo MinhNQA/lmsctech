@@ -121,21 +121,29 @@ export default function LecturerClassAssignmentsPage() {
     setFormError(null);
 
     if (!title.trim()) {
-      setFormError('Vui lòng nhập tiêu đề bài tập.');
+      const msg = 'Vui lòng nhập tiêu đề bài tập.';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (!description.trim()) {
-      setFormError('Vui lòng nhập yêu cầu / mô tả bài tập.');
+      const msg = 'Vui lòng nhập yêu cầu / mô tả bài tập.';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     const openDate = new Date(openAt);
     const deadlineDate = new Date(deadline);
     if (Number.isNaN(openDate.getTime()) || Number.isNaN(deadlineDate.getTime())) {
-      setFormError('Vui lòng chọn thời gian mở và hạn nộp bài hợp lệ.');
+      const msg = 'Vui lòng chọn thời gian mở và hạn nộp bài hợp lệ.';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (deadlineDate.getTime() <= openDate.getTime()) {
-      setFormError('Hạn nộp bài (deadline) phải sau thời điểm mở bài (openAt).');
+      const msg = 'Hạn nộp bài phải sau thời điểm mở bài.';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -202,10 +210,10 @@ export default function LecturerClassAssignmentsPage() {
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
-          403 — Không có quyền truy cập
+          Không có quyền truy cập
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          Chỉ Giảng viên hoặc Admin mới được quản lý bài tập lớp học (SCR-13).
+          Chỉ Giảng viên hoặc Quản trị viên mới được quản lý bài tập lớp học.
         </p>
       </div>
     );
@@ -213,8 +221,8 @@ export default function LecturerClassAssignmentsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-12">
-        <Loader2 className="h-6 w-6 animate-spin text-ptit-red-700" />
+      <div className="flex items-center justify-center rounded-2xl border border-brand-900/[0.08] bg-white p-12">
+        <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
         <span className="ml-2 text-sm text-slate-600">
           Đang tải danh sách bài tập...
         </span>
@@ -230,7 +238,7 @@ export default function LecturerClassAssignmentsPage() {
         action={
           <Link
             href="/lecturer/classes"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay lại Lớp giảng dạy</span>
@@ -248,25 +256,25 @@ export default function LecturerClassAssignmentsPage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         <Link
           href="/lecturer/classes"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-ptit-red-700 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Quay lại Lớp giảng dạy (SCR-08)</span>
+          <span>Quay lại Lớp giảng dạy</span>
         </Link>
 
         <div className="mt-3 flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-white">
+              <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
                 {classInfo.code}
               </span>
               <StatusBadge
                 tone={isClosed ? 'neutral' : 'success'}
                 withDot
-                label={isClosed ? 'Đã đóng (CLOSED)' : 'Đang mở (OPEN)'}
+                label={isClosed ? 'Đã đóng' : 'Đang mở'}
               />
             </div>
             <h2 className="mt-2 text-xl font-bold text-slate-900">
@@ -282,7 +290,7 @@ export default function LecturerClassAssignmentsPage() {
             <button
               type="button"
               onClick={() => void fetchAll()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-50"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Làm mới</span>
@@ -291,7 +299,7 @@ export default function LecturerClassAssignmentsPage() {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-ptit-red-800"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-700"
               >
                 <Plus className="h-4 w-4" />
                 <span>Tạo bài tập mới</span>
@@ -301,10 +309,10 @@ export default function LecturerClassAssignmentsPage() {
         </div>
 
         {isClosed ? (
-          <div className="mt-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-            <Lock className="h-4 w-4 shrink-0 text-amber-700" />
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-sun-300 bg-sun-50 px-3.5 py-2.5 text-xs text-sun-800">
+            <Lock className="h-4 w-4 shrink-0 text-sun-700" />
             <span>
-              <strong>Lớp đã đóng (BR-25):</strong> Không thể tạo mới, chỉnh sửa
+              <strong>Lớp đã đóng:</strong> Không thể tạo mới, chỉnh sửa
               bài tập hoặc chấm điểm thêm.
             </span>
           </div>
@@ -322,7 +330,7 @@ export default function LecturerClassAssignmentsPage() {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white"
               >
                 <Plus className="h-4 w-4" />
                 <span>Tạo bài tập đầu tiên</span>
@@ -344,12 +352,12 @@ export default function LecturerClassAssignmentsPage() {
             return (
               <article
                 key={asg.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-ptit-red-200"
+                className="flex flex-col justify-between rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] transition hover:border-brand-300"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     {chapterTitle ? (
-                      <StatusBadge tone="info" label={chapterTitle} />
+                      <StatusBadge tone="brand" label={chapterTitle} />
                     ) : (
                       <StatusBadge tone="neutral" label="Bài tập toàn lớp" />
                     )}
@@ -367,7 +375,7 @@ export default function LecturerClassAssignmentsPage() {
                     {asg.description}
                   </p>
 
-                  <div className="mt-3 space-y-1.5 rounded-lg border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600">
+                  <div className="mt-3 space-y-1.5 rounded-xl border border-brand-100 bg-brand-50/40 p-3 text-xs text-slate-600">
                     <p className="flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-slate-400" />
                       <span>
@@ -375,39 +383,39 @@ export default function LecturerClassAssignmentsPage() {
                       </span>
                     </p>
                     <p className="flex items-center gap-1.5 font-semibold text-slate-800">
-                      <Calendar className="h-3.5 w-3.5 text-ptit-red-700" />
+                      <Calendar className="h-3.5 w-3.5 text-brand-600" />
                       <span>
                         Hạn nộp: {new Date(asg.deadline).toLocaleString('vi-VN')}
                       </span>
                     </p>
                     <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
                       <span className="inline-flex items-center gap-1">
-                        <Users className="h-3.5 w-3.5 text-sky-700" />
+                        <Users className="h-3.5 w-3.5 text-brand-600" />
                         Đã nộp: <strong>{submitted}/{enrolled}</strong>
                       </span>
                       <span>
                         Đã chấm: <strong>{graded}</strong>
                       </span>
-                      <span className="text-emerald-700">
+                      <span className="text-brand-700">
                         Đã công bố: <strong>{published}</strong>
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-brand-100 pt-3">
                   <Link
                     href={`/lecturer/classes/${classId}/assignments/${asg.id}/grade`}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-ptit-red-800"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
                   >
                     <ClipboardCheck className="h-3.5 w-3.5" />
-                    <span>Chấm điểm (SCR-15)</span>
+                    <span>Chấm điểm</span>
                   </Link>
                   {!isClosed ? (
                     <button
                       type="button"
                       onClick={() => openEditModal(asg)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-xl border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-50"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       <span>Chỉnh sửa</span>
@@ -417,7 +425,7 @@ export default function LecturerClassAssignmentsPage() {
                     <button
                       type="button"
                       onClick={() => void handleDelete(asg)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                      className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span>Xóa</span>
@@ -433,15 +441,15 @@ export default function LecturerClassAssignmentsPage() {
       {/* Create / Edit Assignment Modal */}
       {modalOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div className="w-full max-w-xl rounded-2xl border border-brand-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-brand-100 px-5 py-4">
               <h3 className="text-base font-bold text-slate-900">
-                {editing ? 'Chỉnh sửa Bài tập' : 'Tạo Bài tập Tự luận mới (SCR-13)'}
+                {editing ? 'Chỉnh sửa Bài tập' : 'Tạo Bài tập Tự luận mới'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded p-1 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-1 text-slate-400 hover:bg-brand-50"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -451,7 +459,7 @@ export default function LecturerClassAssignmentsPage() {
               {formError ? (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{formError}</span>
@@ -467,7 +475,7 @@ export default function LecturerClassAssignmentsPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="VD: Bài tập thực hành Tuần 2 — Thiết kế CSDL"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
                 />
               </div>
 
@@ -478,7 +486,7 @@ export default function LecturerClassAssignmentsPage() {
                 <select
                   value={chapterId}
                   onChange={(e) => setChapterId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
                 >
                   <option value="">-- Bài tập chung toàn lớp --</option>
                   {(course?.chapters ?? []).map((ch) => (
@@ -498,47 +506,47 @@ export default function LecturerClassAssignmentsPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Mô tả yêu cầu bài làm, định dạng tệp nộp (.pdf, .docx, .zip)..."
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
                 />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Mở nộp bài (openAt) *
+                    Thời điểm mở nộp *
                   </label>
                   <input
                     type="datetime-local"
                     value={openAt}
                     onChange={(e) => setOpenAt(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Hạn chót (deadline) *
+                    Hạn chót nộp bài *
                   </label>
                   <input
                     type="datetime-local"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+              <div className="flex justify-end gap-2 border-t border-brand-100 pt-3">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700"
+                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
                 >
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                   <span>{editing ? 'Lưu thay đổi' : 'Tạo bài tập'}</span>

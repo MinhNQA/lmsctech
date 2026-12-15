@@ -122,17 +122,17 @@ export default function StudentAssignmentDetailPage() {
       return;
     }
     if (!isAllowedSubmissionExtension(file.name)) {
-      setFileError(
-        `Định dạng tệp không hợp lệ. Chỉ chấp nhận: ${ALLOWED_SUBMISSION_EXTENSIONS.join(', ')}.`,
-      );
+      const msg = `Định dạng tệp không hợp lệ. Chỉ chấp nhận: ${ALLOWED_SUBMISSION_EXTENSIONS.join(', ')}.`;
+      setFileError(msg);
+      toast.error(msg);
       setSelectedFile(null);
       event.target.value = '';
       return;
     }
     if (file.size > MAX_SUBMISSION_BYTES) {
-      setFileError(
-        `Dung lượng tệp (${formatBytes(file.size)}) vượt quá giới hạn tối đa 50 MB.`,
-      );
+      const msg = `Dung lượng tệp (${formatBytes(file.size)}) vượt quá giới hạn tối đa 50 MB.`;
+      setFileError(msg);
+      toast.error(msg);
       setSelectedFile(null);
       event.target.value = '';
       return;
@@ -169,8 +169,8 @@ export default function StudentAssignmentDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-12">
-        <Loader2 className="h-6 w-6 animate-spin text-ptit-red-700" />
+      <div className="flex items-center justify-center rounded-2xl border border-brand-900/[0.08] bg-white p-12">
+        <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
         <span className="ml-2 text-sm text-slate-600">
           Đang tải chi tiết bài tập...
         </span>
@@ -186,7 +186,7 @@ export default function StudentAssignmentDetailPage() {
         action={
           <Link
             href={`/student/classes/${classId}/learn`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay lại Không gian học tập</span>
@@ -211,19 +211,19 @@ export default function StudentAssignmentDetailPage() {
   return (
     <div className="space-y-5">
       {/* Header & Details */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         <Link
           href={`/student/classes/${classId}/learn`}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-ptit-red-700 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Quay lại Không gian học tập (SCR-07)</span>
+          <span>Quay lại Không gian học tập</span>
         </Link>
 
         <div className="mt-3 flex flex-col justify-between gap-4 md:flex-row md:items-start">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-white">
+              <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
                 {assignment.classCode}
               </span>
               <StatusBadge
@@ -241,17 +241,17 @@ export default function StudentAssignmentDetailPage() {
           </div>
 
           <div
-            className={`rounded-xl border px-4 py-3 text-xs ${
+            className={`rounded-2xl border px-4 py-3 text-xs ${
               isPastDeadline
-                ? 'border-red-200 bg-red-50 text-red-900'
-                : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                ? 'border-rose-200 bg-rose-50 text-rose-900'
+                : 'border-brand-200 bg-brand-50 text-brand-900'
             }`}
           >
             <p className="flex items-center gap-1.5 font-semibold">
               <Clock className="h-4 w-4" />
               <span>
                 {isPastDeadline
-                  ? 'Đã quá hạn nộp bài (BR-20)'
+                  ? 'Đã quá hạn nộp bài'
                   : `Còn lại: ${formatCountdownSec(countdownSec)}`}
               </span>
             </p>
@@ -261,22 +261,22 @@ export default function StudentAssignmentDetailPage() {
           </div>
         </div>
 
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 whitespace-pre-line">
+        <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/30 p-4 text-sm leading-relaxed text-slate-800 whitespace-pre-line">
           {assignment.description}
         </div>
       </section>
 
       {/* Submission Section */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-          <FileCheck2 className="h-5 w-5 text-ptit-red-700" />
-          <span>Nộp bài tập (Tối đa 50 MB · Chỉ nộp 1 lần — BR-19)</span>
+          <FileCheck2 className="h-5 w-5 text-brand-600" />
+          <span>Nộp bài tập (Tối đa 50 MB · Chỉ nộp 1 lần)</span>
         </h3>
 
         {hasSubmitted && sub ? (
-          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-950">
+          <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50 p-4 text-xs text-brand-950">
             <div className="flex items-start gap-2.5">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
               <div className="space-y-1">
                 <p className="text-sm font-bold">
                   Bạn đã hoàn tất nộp bài tập này
@@ -295,32 +295,30 @@ export default function StudentAssignmentDetailPage() {
                     </strong>
                   </p>
                 ) : null}
-                <p className="text-[11px] text-emerald-800">
-                  Theo quy định BR-19, mỗi bài tập chỉ được nộp duy nhất 1 lần và
-                  không thể ghi đè.
+                <p className="text-[11px] text-brand-800">
+                  Mỗi bài tập chỉ được nộp duy nhất 1 lần và không thể ghi đè.
                 </p>
               </div>
             </div>
           </div>
         ) : isClosed ? (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-            <Lock className="h-5 w-5 shrink-0 text-amber-700" />
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-sun-300 bg-sun-50 p-4 text-xs text-sun-800">
+            <Lock className="h-5 w-5 shrink-0 text-sun-700" />
             <span>
-              <strong>Lớp học phần đã đóng (BR-25):</strong> Không thể nộp bài tập.
+              <strong>Lớp học phần đã đóng:</strong> Không thể nộp bài tập.
             </span>
           </div>
         ) : isPastDeadline ? (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-900">
-            <Lock className="h-5 w-5 shrink-0 text-red-700" />
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900">
+            <Lock className="h-5 w-5 shrink-0 text-rose-700" />
             <span>
-              <strong>Đã quá hạn nộp bài (BR-20):</strong> Hệ thống đã khóa cứng
-              chức năng nộp bài sau thời điểm{' '}
+              <strong>Đã quá hạn nộp bài:</strong> Hệ thống đã khóa chức năng nộp bài sau thời điểm{' '}
               {new Date(assignment.deadline).toLocaleString('vi-VN')}.
             </span>
           </div>
         ) : notYetOpen ? (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 p-4 text-xs text-sky-900">
-            <Clock className="h-5 w-5 shrink-0 text-sky-700" />
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-sun-200 bg-sun-50 p-4 text-xs text-sun-800">
+            <Clock className="h-5 w-5 shrink-0 text-sun-700" />
             <span>
               Chưa đến thời gian mở nộp bài (Mở lúc{' '}
               {new Date(assignment.openAt).toLocaleString('vi-VN')}).
@@ -331,15 +329,15 @@ export default function StudentAssignmentDetailPage() {
             {fileError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+                className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{fileError}</span>
               </div>
             ) : null}
 
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition hover:border-ptit-red-400 hover:bg-ptit-red-50/30">
-              <Upload className="h-7 w-7 text-ptit-red-700" />
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand-200 bg-brand-50/30 px-4 py-6 text-center transition hover:border-brand-400 hover:bg-brand-50/70">
+              <Upload className="h-7 w-7 text-brand-600" />
               <span className="mt-2 text-sm font-semibold text-slate-800">
                 {selectedFile
                   ? `${selectedFile.name} (${formatBytes(selectedFile.size)})`
@@ -361,7 +359,7 @@ export default function StudentAssignmentDetailPage() {
                 type="button"
                 disabled={!canUpload || !selectedFile}
                 onClick={() => setConfirmOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-ptit-red-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>Nộp bài tập</span>
@@ -371,21 +369,21 @@ export default function StudentAssignmentDetailPage() {
         )}
       </section>
 
-      {/* Published Grade & Comment (BR-22) */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      {/* Published Grade & Comment */}
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-          <Award className="h-5 w-5 text-ptit-red-700" />
-          <span>Kết quả chấm điểm (BR-22)</span>
+          <Award className="h-5 w-5 text-brand-600" />
+          <span>Kết quả chấm điểm</span>
         </h3>
 
         {sub?.isPublished ? (
-          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+          <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/70 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-medium text-emerald-800">
+                <p className="text-xs font-medium text-brand-800">
                   Điểm đã công bố chính thức
                 </p>
-                <p className="mt-0.5 font-mono text-2xl font-bold text-emerald-950">
+                <p className="mt-0.5 font-mono text-2xl font-bold text-brand-900">
                   {sub.isAbsent ? 'Vắng (0)' : `${sub.score ?? 0} / 10`}
                 </p>
               </div>
@@ -393,7 +391,7 @@ export default function StudentAssignmentDetailPage() {
             </div>
 
             {sub.comment ? (
-              <div className="mt-3 rounded-lg border border-emerald-200 bg-white p-3 text-xs text-slate-800">
+              <div className="mt-3 rounded-xl border border-brand-200 bg-white p-3 text-xs text-slate-800">
                 <p className="font-bold text-slate-900">Nhận xét của Giảng viên:</p>
                 <p className="mt-1 whitespace-pre-line">{sub.comment}</p>
               </div>
@@ -402,29 +400,29 @@ export default function StudentAssignmentDetailPage() {
         ) : (
           <p className="mt-3 text-xs text-slate-500">
             {hasSubmitted
-              ? 'Bài nộp của bạn đang chờ giảng viên chấm và công bố điểm (BR-22).'
+              ? 'Bài nộp của bạn đang chờ giảng viên chấm và công bố điểm.'
               : 'Chưa có điểm công bố cho bài tập này.'}
           </p>
         )}
       </section>
 
-      {/* Irreversible Warning Modal (BR-19) */}
+      {/* Irreversible Warning Modal */}
       {confirmOpen && selectedFile ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl border border-brand-200 bg-white p-6 shadow-xl">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun-100 text-sun-800">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Xác nhận nộp bài tập (Không thể hoàn tác — BR-19)
+                  Xác nhận nộp bài tập
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                   Bạn chuẩn bị nộp tệp{' '}
                   <strong className="text-slate-900">{selectedFile.name}</strong>{' '}
                   ({formatBytes(selectedFile.size)}). Mỗi bài tập chỉ được nộp{' '}
-                  <strong className="text-ptit-red-700">
+                  <strong className="text-brand-700">
                     duy nhất 1 lần
                   </strong>{' '}
                   và không thể thay thế tệp sau khi xác nhận!
@@ -437,7 +435,7 @@ export default function StudentAssignmentDetailPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => setConfirmOpen(false)}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700"
               >
                 Kiểm tra lại
               </button>
@@ -445,7 +443,7 @@ export default function StudentAssignmentDetailPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleConfirmSubmit()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
               >
                 {submitting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -37,22 +37,22 @@ const VARIANT_STYLES: Record<
   }
 > = {
   success: {
-    container: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+    container: 'border-brand-200 bg-brand-50 text-brand-900',
     icon: CheckCircle2,
     defaultTitle: 'Thành công',
   },
   error: {
-    container: 'border-red-200 bg-red-50 text-red-900',
+    container: 'border-rose-200 bg-rose-50 text-rose-900',
     icon: XCircle,
     defaultTitle: 'Lỗi',
   },
   warning: {
-    container: 'border-amber-200 bg-amber-50 text-amber-900',
+    container: 'border-sun-300 bg-sun-50 text-sun-800',
     icon: AlertTriangle,
     defaultTitle: 'Cảnh báo',
   },
   info: {
-    container: 'border-sky-200 bg-sky-50 text-sky-900',
+    container: 'border-brand-200 bg-white text-slate-900',
     icon: Info,
     defaultTitle: 'Thông báo',
   },
@@ -93,7 +93,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         aria-live="polite"
         aria-label="Thông báo hệ thống"
-        className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+        className="pointer-events-none fixed bottom-16 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
       >
         {toasts.map((toast) => {
           const style = VARIANT_STYLES[toast.variant];
@@ -102,7 +102,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={toast.id}
               role="status"
-              className={`pointer-events-auto flex items-start gap-3 rounded-lg border px-4 py-3 shadow-lg transition-all ${style.container}`}
+              className={`pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-lg transition-all ${style.container}`}
             >
               <Icon className="mt-0.5 h-5 w-5 shrink-0" />
               <div className="min-w-0 flex-1 text-sm">
@@ -113,7 +113,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label="Đóng thông báo"
-                className="rounded p-1 opacity-70 hover:bg-black/5 hover:opacity-100"
+                className="rounded-lg p-1 opacity-70 hover:bg-black/5 hover:opacity-100"
               >
                 <X className="h-4 w-4" />
               </button>

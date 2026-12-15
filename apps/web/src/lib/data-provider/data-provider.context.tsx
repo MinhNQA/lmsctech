@@ -43,8 +43,6 @@ interface DataProviderContextValue {
   isMutating: boolean;
   apiOnline: boolean;
   lastError: string | null;
-  previewRole: UserRole;
-  setPreviewRole: (role: UserRole) => void;
   currentUser: PublicUser | null;
   isAuthenticated: boolean;
   authLoading: boolean;
@@ -104,7 +102,6 @@ export function DataProviderProvider({ children }: { children: React.ReactNode }
   const [isMutating, setIsMutating] = useState<boolean>(false);
   const [apiOnline, setApiOnline] = useState<boolean>(false);
   const [lastError, setLastError] = useState<string | null>(null);
-  const [previewRole, setPreviewRoleState] = useState<UserRole>(UserRole.STUDENT);
 
   const [authSession, setAuthSession] = useState<StoredAuthSession | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
@@ -128,7 +125,6 @@ export function DataProviderProvider({ children }: { children: React.ReactNode }
     };
     sessionRef.current = normalized;
     setAuthSession(normalized);
-    setPreviewRoleState(normalized.user.role);
     saveAuthSession(normalized);
   }, []);
 
@@ -136,14 +132,6 @@ export function DataProviderProvider({ children }: { children: React.ReactNode }
     sessionRef.current = null;
     setAuthSession(null);
     clearAuthSession();
-  }, []);
-
-  const setPreviewRole = useCallback((role: UserRole) => {
-    if (sessionRef.current?.user) {
-      setPreviewRoleState(sessionRef.current.user.role);
-      return;
-    }
-    setPreviewRoleState(role);
   }, []);
 
   const refreshState = useCallback(async (): Promise<SystemStateDto | null> => {
@@ -215,7 +203,6 @@ export function DataProviderProvider({ children }: { children: React.ReactNode }
     if (stored) {
       sessionRef.current = stored;
       setAuthSession(stored);
-      setPreviewRoleState(stored.user.role);
     }
 
     let cancelled = false;
@@ -276,8 +263,8 @@ export function DataProviderProvider({ children }: { children: React.ReactNode }
         syncLocalCounts();
         toast.success(
           enabled
-            ? 'Đã bật chế độ DB+FE+BE (PostgreSQL/MongoDB).'
-            : 'Đã chuyển sang chế độ LocalStorage+BE (Hybrid).',
+            ? 'Đã bật chế độ lưu trữ Cơ sở dữ liệu.'
+            : 'Đã chuyển sang chế độ lưu trữ trình duyệt kết hợp máy chủ.',
         );
       } catch (error) {
         const msg =
@@ -309,7 +296,7 @@ export function DataProviderProvider({ children }: { children: React.ReactNode }
     setLastError(null);
     try {
       await seedDemoInternal();
-      toast.success('Đã nạp dữ liệu mẫu Demo thành công.');
+      toast.success('Đã nạp dữ liệu mẫu thành công.');
     } catch (error) {
       const msg =
         error instanceof Error ? error.message : 'Không thể nạp dữ liệu mẫu.';
@@ -466,7 +453,6 @@ export function DataProviderProvider({ children }: { children: React.ReactNode }
   const isAuthenticated = Boolean(
     authSession?.user && authSession?.tokens?.accessToken,
   );
-  const effectivePreviewRole = currentUser?.role ?? previewRole;
 
   const value = useMemo<DataProviderContextValue>(
     () => ({
@@ -477,8 +463,6 @@ export function DataProviderProvider({ children }: { children: React.ReactNode }
       isMutating,
       apiOnline,
       lastError,
-      previewRole: effectivePreviewRole,
-      setPreviewRole,
       currentUser,
       isAuthenticated,
       authLoading,
@@ -499,7 +483,6 @@ export function DataProviderProvider({ children }: { children: React.ReactNode }
       authLoading,
       changePassword,
       currentUser,
-      effectivePreviewRole,
       isAuthenticated,
       isLoading,
       isMutating,
@@ -511,7 +494,6 @@ export function DataProviderProvider({ children }: { children: React.ReactNode }
       refreshState,
       resetDemo,
       seedDemo,
-      setPreviewRole,
       syncLocalCounts,
       systemState,
       toggleDbMode,

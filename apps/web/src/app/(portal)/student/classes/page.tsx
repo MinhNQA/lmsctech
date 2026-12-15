@@ -73,11 +73,11 @@ export default function StudentClassesPage() {
   return (
     <div className="space-y-5">
       {/* Header & Search */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-ptit-red-700">
-              SCR-06 · Lớp học của tôi
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+              Danh sách lớp học
             </span>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900">
               Lớp học phần đã ghi danh ({filtered.length})
@@ -87,7 +87,7 @@ export default function StudentClassesPage() {
           <button
             type="button"
             onClick={() => void fetchClasses()}
-            className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 md:self-auto"
+            className="inline-flex items-center gap-1.5 self-start rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-50 md:self-auto"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Làm mới</span>
@@ -102,18 +102,18 @@ export default function StudentClassesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm theo mã lớp, tên lớp, môn học, giảng viên..."
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-ptit-red-600 focus:outline-none"
+              className="w-full rounded-xl border border-brand-200 bg-brand-50/30 py-2 pl-9 pr-3 text-sm focus:border-brand-600 focus:bg-white focus:outline-none"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as ClassStatus | '')}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-ptit-red-600 focus:outline-none"
+            className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
           >
             <option value="">Tất cả trạng thái</option>
-            <option value={ClassStatus.OPEN}>Đang mở (OPEN)</option>
-            <option value={ClassStatus.CLOSED}>Đã đóng (CLOSED)</option>
+            <option value={ClassStatus.OPEN}>Đang mở</option>
+            <option value={ClassStatus.CLOSED}>Đã đóng</option>
           </select>
         </div>
       </section>
@@ -128,7 +128,7 @@ export default function StudentClassesPage() {
       {filtered.length === 0 && !loading ? (
         <EmptyState
           title="Bạn chưa được ghi danh vào lớp học phần nào"
-          description="Hãy liên hệ NV Giáo vụ hoặc đăng nhập bằng tài khoản Sinh viên mẫu (sv.minh / sv.lan) sau khi nhấn Seed Demo."
+          description="Hãy liên hệ Giáo vụ hoặc chọn tài khoản Sinh viên trong bảng điều khiển mẫu."
           icon={<BookOpen className="h-6 w-6" />}
         />
       ) : (
@@ -140,24 +140,24 @@ export default function StudentClassesPage() {
             return (
               <article
                 key={cls.classId}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-ptit-red-200 hover:shadow-md"
+                className="flex flex-col justify-between rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] transition hover:border-brand-300 hover:shadow-md"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+                    <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
                       {cls.classCode}
                     </span>
                     <StatusBadge
                       tone={isClosed ? 'neutral' : 'success'}
                       withDot
-                      label={isClosed ? 'Đã đóng (CLOSED)' : 'Đang mở (OPEN)'}
+                      label={isClosed ? 'Đã đóng' : 'Đang mở'}
                     />
                   </div>
 
                   <h3 className="mt-2.5 text-base font-bold text-slate-900">
                     {cls.className}
                   </h3>
-                  <p className="mt-0.5 text-xs font-medium text-ptit-red-700">
+                  <p className="mt-0.5 text-xs font-medium text-brand-700">
                     Khóa học: {cls.courseTitle}
                   </p>
 
@@ -175,30 +175,30 @@ export default function StudentClassesPage() {
                   </div>
 
                   {/* Progress bar */}
-                  <div className="mt-4 rounded-lg border border-slate-100 bg-slate-50 p-3">
+                  <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/40 p-3">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold text-slate-700">
-                        Tiến độ xem Video
+                        Tiến độ xem video
                       </span>
-                      <span className="font-mono font-bold text-ptit-red-700">
+                      <span className="font-mono font-bold text-brand-700">
                         {percent}%
                       </span>
                     </div>
-                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-200">
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-brand-100">
                       <div
                         className={`h-full rounded-full transition-all ${
-                          percent >= 80 ? 'bg-emerald-600' : 'bg-ptit-red-700'
+                          percent >= 80 ? 'bg-brand-600' : 'bg-brand-400'
                         }`}
                         style={{ width: `${percent}%` }}
                       />
                     </div>
                     <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
                       <span className="inline-flex items-center gap-1">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                        Đã mở khóa {cls.chaptersUnlocked}/{cls.totalChapters} chương
+                        <CheckCircle2 className="h-3.5 w-3.5 text-brand-600" />
+                        Đã mở {cls.chaptersUnlocked}/{cls.totalChapters} chương
                       </span>
                       {isClosed ? (
-                        <span className="inline-flex items-center gap-1 text-amber-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-sun-100 px-2 py-0.5 text-sun-800">
                           <Lock className="h-3 w-3" />
                           Chỉ xem
                         </span>
@@ -207,13 +207,13 @@ export default function StudentClassesPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 border-t border-slate-100 pt-3">
+                <div className="mt-4 border-t border-brand-100 pt-3">
                   <Link
                     href={`/student/classes/${cls.classId}/learn`}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-ptit-red-800"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700"
                   >
                     <PlayCircle className="h-4 w-4" />
-                    <span>Vào học (SCR-07)</span>
+                    <span>Vào học</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>

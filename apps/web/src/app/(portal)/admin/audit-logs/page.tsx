@@ -30,23 +30,23 @@ const PAGE_LIMIT = 15;
 
 const AUDIT_ACTION_META: Record<
   AuditAction,
-  { label: string; tone: 'info' | 'warning' | 'danger' | 'success' | 'neutral' | 'ptit' }
+  { label: string; tone: 'info' | 'warning' | 'danger' | 'success' | 'neutral' | 'brand' | 'sun' }
 > = {
   [AuditAction.USER_CREATED]: { label: 'Tạo tài khoản', tone: 'success' },
   [AuditAction.USER_UPDATED]: { label: 'Cập nhật tài khoản', tone: 'info' },
   [AuditAction.USER_STATUS_CHANGED]: { label: 'Đổi trạng thái tài khoản', tone: 'warning' },
-  [AuditAction.USER_ROLE_CHANGED]: { label: 'Đổi vai trò RBAC', tone: 'warning' },
+  [AuditAction.USER_ROLE_CHANGED]: { label: 'Đổi vai trò', tone: 'warning' },
   [AuditAction.PASSWORD_RESET]: { label: 'Đặt lại mật khẩu', tone: 'danger' },
-  [AuditAction.QUIZ_KEY_UPDATED]: { label: 'Sửa đáp án Quiz (BR-12)', tone: 'ptit' },
-  [AuditAction.GRADE_EDITED]: { label: 'Chỉnh sửa điểm (BR-23)', tone: 'ptit' },
-  [AuditAction.CLASS_CLOSED]: { label: 'Đóng lớp học phần (BR-25)', tone: 'danger' },
+  [AuditAction.QUIZ_KEY_UPDATED]: { label: 'Sửa đáp án bài kiểm tra', tone: 'sun' },
+  [AuditAction.GRADE_EDITED]: { label: 'Chỉnh sửa điểm', tone: 'brand' },
+  [AuditAction.CLASS_CLOSED]: { label: 'Đóng lớp học phần', tone: 'danger' },
 };
 
 const TARGET_TYPE_OPTIONS: readonly { value: string; label: string }[] = [
-  { value: 'user', label: 'Người dùng (user)' },
-  { value: 'quiz', label: 'Bài kiểm tra (quiz)' },
-  { value: 'submission', label: 'Bài nộp & Điểm (submission)' },
-  { value: 'class', label: 'Lớp học phần (class)' },
+  { value: 'user', label: 'Người dùng' },
+  { value: 'quiz', label: 'Bài kiểm tra' },
+  { value: 'submission', label: 'Bài nộp & Điểm' },
+  { value: 'class', label: 'Lớp học phần' },
 ];
 
 export default function AdminAuditLogsPage() {
@@ -129,15 +129,15 @@ export default function AdminAuditLogsPage() {
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
-          403 — Chỉ dành cho Quản trị viên (Admin)
+          Chỉ dành cho Quản trị viên
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          Chỉ tài khoản có vai trò <strong>Admin</strong> mới được phép tra cứu Nhật ký kiểm toán hệ thống (SCR-19).
+          Chỉ tài khoản có vai trò <strong>Quản trị viên</strong> mới được phép tra cứu Nhật ký kiểm toán hệ thống.
         </p>
         <div className="mt-6">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-lg bg-ptit-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-ptit-red-800"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay về Bảng điều khiển</span>
@@ -151,12 +151,12 @@ export default function AdminAuditLogsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header & NFR-SEC-07 Immutable Read-Only Banner */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      {/* Header & Immutable Read-Only Banner */}
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-sm">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-ptit-red-700">
-              SCR-19 · Nhật ký Kiểm toán Hệ thống (Audit Log)
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+              Nhật ký Kiểm toán Hệ thống
             </span>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900">
               Lịch sử Thao tác Nhạy cảm ({total} bản ghi)
@@ -184,19 +184,18 @@ export default function AdminAuditLogsPage() {
           </div>
         </div>
 
-        {/* NFR-SEC-07 Read-only Banner */}
+        {/* Read-only Banner */}
         <div
           role="note"
-          className="mt-4 flex items-start gap-3 rounded-xl border border-slate-300 bg-slate-100 px-4 py-3 text-xs text-slate-800"
+          className="mt-4 flex items-start gap-3 rounded-xl border border-brand-200 bg-sun-50 px-4 py-3 text-xs text-slate-800"
         >
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-ptit-red-700" />
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
           <div>
             <p className="font-bold text-slate-900">
-              Chế độ Chỉ đọc Tuyệt đối — Nhật ký Bất biến (NFR-SEC-07 / BR-30)
+              Nhật ký chỉ đọc bất biến
             </p>
             <p className="mt-0.5 text-slate-600">
-              Nhật ký kiểm toán được ghi nhận tự động theo nguyên tắc chỉ thêm mới (append-only). Hệ
-              thống nghiêm cấm và không cung cấp bất kỳ thao tác chỉnh sửa hoặc xóa bản ghi nào.
+              Nhật ký kiểm toán được ghi nhận tự động và không cho phép chỉnh sửa hay xóa bản ghi.
             </p>
           </div>
         </div>
@@ -213,7 +212,7 @@ export default function AdminAuditLogsPage() {
                 setPage(1);
               }}
               placeholder="Tìm người thực hiện, ID đối tượng, lý do..."
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-ptit-red-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-brand-600 focus:outline-none"
             />
           </div>
 
@@ -223,7 +222,7 @@ export default function AdminAuditLogsPage() {
               setActionFilter(e.target.value as AuditAction | '');
               setPage(1);
             }}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-ptit-red-600 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
           >
             <option value="">Tất cả hành động</option>
             {(Object.keys(AUDIT_ACTION_META) as AuditAction[]).map((action) => (
@@ -239,7 +238,7 @@ export default function AdminAuditLogsPage() {
               setTargetTypeFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-ptit-red-600 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
           >
             <option value="">Tất cả loại đối tượng</option>
             {TARGET_TYPE_OPTIONS.map((opt) => (
@@ -258,7 +257,7 @@ export default function AdminAuditLogsPage() {
                 setFromDate(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs focus:border-ptit-red-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs focus:border-brand-600 focus:outline-none"
             />
             <input
               type="date"
@@ -268,7 +267,7 @@ export default function AdminAuditLogsPage() {
                 setToDate(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs focus:border-ptit-red-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs focus:border-brand-600 focus:outline-none"
             />
           </div>
         </div>
@@ -287,10 +286,10 @@ export default function AdminAuditLogsPage() {
           icon={<Activity className="h-6 w-6" />}
         />
       ) : (
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-2xl border border-brand-900/[0.08] bg-white shadow-sm">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-xs">
-              <thead className="bg-slate-50 text-left font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="bg-brand-50/50 text-left font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Thời gian</th>
                   <th className="px-4 py-3">Người thực hiện</th>
@@ -395,7 +394,7 @@ export default function AdminAuditLogsPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Chi tiết bản ghi Audit Log"
+          aria-label="Chi tiết bản ghi kiểm toán"
         >
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
             <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
@@ -424,7 +423,7 @@ export default function AdminAuditLogsPage() {
             <div className="space-y-4 p-6 text-xs">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <p className="text-slate-500">Người thực hiện (Actor)</p>
+                  <p className="text-slate-500">Người thực hiện</p>
                   <p className="mt-0.5 font-semibold text-slate-900">
                     {inspecting.actorUsername} ({ROLE_LABELS[inspecting.actorRole] ?? inspecting.actorRole})
                   </p>
@@ -445,14 +444,14 @@ export default function AdminAuditLogsPage() {
               </div>
 
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-slate-500">Đối tượng tác động (Target)</p>
+                <p className="text-slate-500">Đối tượng tác động</p>
                 <p className="mt-0.5 font-mono font-semibold text-slate-900">
                   {inspecting.targetType} · {inspecting.targetId}
                 </p>
               </div>
 
               {inspecting.reason ? (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <div className="rounded-lg border border-sun-300 bg-sun-50 p-3">
                   <p className="font-semibold text-amber-900">Lý do giải trình</p>
                   <p className="mt-0.5 text-amber-950">{inspecting.reason}</p>
                 </div>
@@ -460,7 +459,7 @@ export default function AdminAuditLogsPage() {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <p className="mb-1 font-semibold text-slate-700">Giá trị cũ (oldValue)</p>
+                  <p className="mb-1 font-semibold text-slate-700">Giá trị trước thay đổi</p>
                   <pre className="max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-900 p-3 font-mono text-[11px] text-slate-100">
                     {inspecting.oldValue
                       ? JSON.stringify(inspecting.oldValue, null, 2)
@@ -468,7 +467,7 @@ export default function AdminAuditLogsPage() {
                   </pre>
                 </div>
                 <div>
-                  <p className="mb-1 font-semibold text-slate-700">Giá trị mới (newValue)</p>
+                  <p className="mb-1 font-semibold text-slate-700">Giá trị sau thay đổi</p>
                   <pre className="max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-900 p-3 font-mono text-[11px] text-emerald-300">
                     {inspecting.newValue
                       ? JSON.stringify(inspecting.newValue, null, 2)
@@ -482,7 +481,7 @@ export default function AdminAuditLogsPage() {
               <button
                 type="button"
                 onClick={() => setInspecting(null)}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700"
               >
                 Đóng
               </button>

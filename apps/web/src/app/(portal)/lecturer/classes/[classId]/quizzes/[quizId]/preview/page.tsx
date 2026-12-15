@@ -64,10 +64,10 @@ export default function LecturerQuizPreviewPage() {
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
-          403 — Không có quyền truy cập
+          Không có quyền truy cập
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          Chỉ Giảng viên hoặc Admin mới có quyền xem trước đáp án đề thi (SCR-10).
+          Chỉ Giảng viên hoặc Quản trị viên mới có quyền xem trước đáp án đề thi.
         </p>
       </div>
     );
@@ -75,8 +75,8 @@ export default function LecturerQuizPreviewPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-12">
-        <Loader2 className="h-6 w-6 animate-spin text-ptit-red-700" />
+      <div className="flex items-center justify-center rounded-2xl border border-brand-900/[0.08] bg-white p-12">
+        <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
         <span className="ml-2 text-sm text-slate-600">
           Đang tải bản xem trước đề thi...
         </span>
@@ -92,35 +92,42 @@ export default function LecturerQuizPreviewPage() {
         action={
           <Link
             href={`/lecturer/classes/${classId}/quizzes`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Quay lại Quản lý Quiz</span>
+            <span>Quay lại Quản lý bài kiểm tra</span>
           </Link>
         }
       />
     );
   }
 
+  const answerPolicyLabel =
+    quiz.showAnswersPolicy === 'AFTER_SUBMIT'
+      ? 'Ngay sau khi nộp bài'
+      : quiz.showAnswersPolicy === 'AFTER_CLOSE'
+        ? 'Sau khi đóng đề'
+        : 'Không hiển thị đáp án';
+
   return (
     <div className="space-y-5">
       {/* Header */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         <Link
           href={`/lecturer/classes/${classId}/quizzes`}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-ptit-red-700 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Quay lại Quản lý Quiz (SCR-09)</span>
+          <span>Quay lại Quản lý bài kiểm tra</span>
         </Link>
 
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge
-                tone="info"
+                tone="brand"
                 withDot
-                label="Chế độ Xem trước Giảng viên (SCR-10)"
+                label="Chế độ Xem trước Giảng viên"
               />
               <StatusBadge
                 tone={quiz.status === QuizStatus.PUBLISHED ? 'success' : 'neutral'}
@@ -139,9 +146,9 @@ export default function LecturerQuizPreviewPage() {
             ) : null}
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
+          <div className="rounded-xl border border-brand-100 bg-brand-50/40 px-4 py-3 text-xs text-slate-700">
             <p className="flex items-center gap-1.5 font-semibold">
-              <Clock className="h-3.5 w-3.5 text-ptit-red-700" />
+              <Clock className="h-3.5 w-3.5 text-brand-600" />
               <span>Thời lượng: {quiz.durationMin} phút</span>
             </p>
             <p className="mt-1">
@@ -153,13 +160,13 @@ export default function LecturerQuizPreviewPage() {
               </strong>
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
-              Hiển thị đáp án: <code>{quiz.showAnswersPolicy}</code>
+              Hiển thị đáp án: <strong>{answerPolicyLabel}</strong>
             </p>
           </div>
         </div>
 
-        <div className="mt-4 flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900">
-          <Eye className="h-4 w-4 shrink-0 text-sky-700" />
+        <div className="mt-4 flex items-center gap-2 rounded-xl border border-sun-200 bg-sun-50 px-3.5 py-2.5 text-xs text-sun-800">
+          <Eye className="h-4 w-4 shrink-0 text-sun-700" />
           <span>
             Đây là giao diện mô phỏng bài thi theo góc nhìn sinh viên, kèm đánh dấu
             đáp án đúng và giải thích để giảng viên rà soát trước khi mở đề.
@@ -172,18 +179,18 @@ export default function LecturerQuizPreviewPage() {
         {quiz.questions.map((q, idx) => (
           <article
             key={q.id}
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="rounded bg-ptit-red-700 px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
+                <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
                   Câu {idx + 1} / {quiz.questions.length}
                 </span>
                 {q.difficulty ? (
                   <StatusBadge tone="neutral" label={q.difficulty} />
                 ) : null}
                 {q.topicTag ? (
-                  <StatusBadge tone="info" label={q.topicTag} />
+                  <StatusBadge tone="sun" label={q.topicTag} />
                 ) : null}
               </div>
               <span className="font-mono text-[11px] text-slate-400">
@@ -201,9 +208,9 @@ export default function LecturerQuizPreviewPage() {
                 return (
                   <li
                     key={opt.id}
-                    className={`flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-sm ${
+                    className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-sm ${
                       isCorrect
-                        ? 'border-emerald-300 bg-emerald-50 font-semibold text-emerald-950'
+                        ? 'border-brand-300 bg-brand-50 font-semibold text-brand-950'
                         : 'border-slate-200 bg-slate-50/50 text-slate-700'
                     }`}
                   >
@@ -211,7 +218,7 @@ export default function LecturerQuizPreviewPage() {
                       <span
                         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
                           isCorrect
-                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                            ? 'border-brand-600 bg-brand-600 text-white'
                             : 'border-slate-300 bg-white text-slate-600'
                         }`}
                       >
@@ -220,7 +227,7 @@ export default function LecturerQuizPreviewPage() {
                       <span>{opt.text}</span>
                     </div>
                     {isCorrect ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                         <CheckCircle2 className="h-3 w-3" />
                         Đáp án đúng
                       </span>
@@ -231,8 +238,8 @@ export default function LecturerQuizPreviewPage() {
             </ul>
 
             {q.explanation ? (
-              <div className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-xs text-emerald-950">
-                <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-sun-200 bg-sun-50/80 p-3 text-xs text-sun-800">
+                <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-sun-700" />
                 <div>
                   <span className="font-bold">Giải thích: </span>
                   <span>{q.explanation}</span>

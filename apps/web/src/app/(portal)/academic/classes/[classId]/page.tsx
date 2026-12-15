@@ -131,15 +131,15 @@ export default function AcademicClassDetailPage() {
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
-          403 — Không có quyền truy cập
+          Không có quyền truy cập
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          Chỉ NV Giáo vụ hoặc Admin mới được quản lý ghi danh lớp học phần.
+          Chỉ Giáo vụ hoặc Quản trị viên mới được quản lý ghi danh lớp học phần.
         </p>
         <div className="mt-6">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-lg bg-ptit-red-700 px-4 py-2 text-sm font-semibold text-white"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay về Bảng điều khiển</span>
@@ -151,8 +151,8 @@ export default function AcademicClassDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-12">
-        <Loader2 className="h-6 w-6 animate-spin text-ptit-red-700" />
+      <div className="flex items-center justify-center rounded-2xl border border-brand-900/[0.08] bg-white p-12">
+        <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
         <span className="ml-2 text-sm text-slate-600">Đang tải danh sách ghi danh...</span>
       </div>
     );
@@ -166,7 +166,7 @@ export default function AcademicClassDetailPage() {
         action={
           <Link
             href="/academic/classes"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay lại Danh sách lớp</span>
@@ -185,25 +185,25 @@ export default function AcademicClassDetailPage() {
   return (
     <div className="space-y-5">
       {/* Class Summary */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-sm">
         <Link
           href="/academic/classes"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-ptit-red-700 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Quay lại Quản lý lớp học phần (SCR-05)</span>
+          <span>Quay lại Quản lý lớp học phần</span>
         </Link>
 
         <div className="mt-3 flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-white">
+              <span className="rounded-lg bg-brand-950 px-2 py-0.5 font-mono text-xs font-semibold text-white">
                 {classInfo.code}
               </span>
               <StatusBadge
                 tone={isClosed ? 'neutral' : 'success'}
                 withDot
-                label={isClosed ? 'Đã đóng (CLOSED)' : 'Đang mở (OPEN)'}
+                label={isClosed ? 'Đã đóng' : 'Đang mở'}
               />
               <span className="text-xs font-medium text-slate-500">
                 Học kỳ: {classInfo.termCode}
@@ -224,17 +224,17 @@ export default function AcademicClassDetailPage() {
             ) : null}
           </div>
 
-          <div className="min-w-[220px] rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <div className="min-w-[220px] rounded-xl border border-brand-200 bg-brand-50/50 p-3.5">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-              <span>Sĩ số lớp (BR-27)</span>
-              <span className="font-mono text-ptit-red-700">
+              <span>Sĩ số lớp</span>
+              <span className="font-mono text-brand-700">
                 {enrollments.length} / {classInfo.maxStudents}
               </span>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-brand-100">
               <div
                 className={`h-full rounded-full transition-all ${
-                  capacityRatio >= 95 ? 'bg-red-600' : 'bg-ptit-red-700'
+                  capacityRatio >= 95 ? 'bg-red-600' : 'bg-brand-600'
                 }`}
                 style={{ width: `${capacityRatio}%` }}
               />
@@ -243,10 +243,10 @@ export default function AcademicClassDetailPage() {
         </div>
 
         {isClosed ? (
-          <div className="mt-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-sun-300 bg-sun-50 px-3.5 py-2.5 text-xs text-amber-900">
             <Lock className="h-4 w-4 shrink-0 text-amber-700" />
             <span>
-              <strong>Lớp đã đóng (BR-25):</strong> Không thể thêm hoặc hủy ghi danh
+              <strong>Lớp đã đóng:</strong> Không thể thêm hoặc hủy ghi danh
               sinh viên.
             </span>
           </div>
@@ -255,7 +255,7 @@ export default function AcademicClassDetailPage() {
 
       {/* Enroll Student Controls */}
       {!isClosed ? (
-        <section className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+        <section className="flex flex-col justify-between gap-3 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-sm sm:flex-row sm:items-center">
           <form
             onSubmit={(e) => void handleEnrollSingle(e)}
             className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center"
@@ -265,38 +265,38 @@ export default function AcademicClassDetailPage() {
               value={studentCodeInput}
               onChange={(e) => setStudentCodeInput(e.target.value)}
               placeholder="Nhập Mã sinh viên để ghi danh (VD: SV001, SV002)..."
-              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-ptit-red-600 focus:outline-none"
+              className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
             />
             <button
               type="submit"
               disabled={enrolling || !studentCodeInput.trim()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
             >
               {enrolling ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <UserPlus className="h-3.5 w-3.5" />
               )}
-              <span>Ghi danh SV</span>
+              <span>Ghi danh sinh viên</span>
             </button>
           </form>
 
           <button
             type="button"
             onClick={() => setImportOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-ptit-red-300 bg-ptit-red-50 px-4 py-2 text-xs font-semibold text-ptit-red-800 hover:bg-ptit-red-100"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-brand-300 bg-brand-50 px-4 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-100"
           >
             <Upload className="h-3.5 w-3.5" />
-            <span>Import danh sách SV (CSV)</span>
+            <span>Nhập danh sách sinh viên (CSV)</span>
           </button>
         </section>
       ) : null}
 
       {/* Enrolled Students Table */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-brand-900/[0.08] bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-ptit-red-700" />
+            <Users className="h-4 w-4 text-brand-700" />
             <h3 className="text-sm font-bold text-slate-900">
               Danh sách Sinh viên đã ghi danh ({enrollments.length})
             </h3>
@@ -307,7 +307,7 @@ export default function AcademicClassDetailPage() {
           <div className="p-6">
             <EmptyState
               title="Lớp chưa có sinh viên nào"
-              description="Nhập Mã SV ở trên hoặc sử dụng Import CSV để ghi danh sinh viên vào lớp."
+              description="Nhập Mã sinh viên ở trên hoặc sử dụng nhập tệp CSV để ghi danh sinh viên vào lớp."
             />
           </div>
         ) : (
@@ -331,7 +331,7 @@ export default function AcademicClassDetailPage() {
                     <td className="px-4 py-3 font-mono text-xs text-slate-500">
                       {idx + 1}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-ptit-red-700">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-brand-700">
                       {item.studentCode}
                     </td>
                     <td className="px-4 py-3 font-medium text-slate-900">

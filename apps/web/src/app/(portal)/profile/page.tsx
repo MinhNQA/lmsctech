@@ -154,8 +154,8 @@ export default function ProfilePage() {
         <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-ptit-red-700">
-                SCR-02 · Hồ sơ cá nhân
+              <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+                Hồ sơ cá nhân
               </span>
               <h2 className="mt-0.5 text-lg font-bold text-slate-900">
                 Thông tin tài khoản &amp; Liên hệ
@@ -186,7 +186,7 @@ export default function ProfilePage() {
               <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 Vai trò hệ thống
               </p>
-              <p className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-ptit-red-700">
+              <p className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-brand-700">
                 <ShieldCheck className="h-4 w-4" />
                 <span>{ROLE_LABELS[currentUser.role]}</span>
               </p>
@@ -228,7 +228,7 @@ export default function ProfilePage() {
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-ptit-red-600 focus:outline-none focus:ring-2 focus:ring-ptit-red-600/20"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
                   />
                 </div>
               </div>
@@ -248,7 +248,7 @@ export default function ProfilePage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-ptit-red-600 focus:outline-none focus:ring-2 focus:ring-ptit-red-600/20"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
                   />
                 </div>
               </div>
@@ -270,7 +270,7 @@ export default function ProfilePage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="Ví dụ: 0912345678"
-                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-ptit-red-600 focus:outline-none focus:ring-2 focus:ring-ptit-red-600/20"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
                   />
                 </div>
               </div>
@@ -290,7 +290,7 @@ export default function ProfilePage() {
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="Ví dụ: Hà Đông, Hà Nội"
-                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-ptit-red-600 focus:outline-none focus:ring-2 focus:ring-ptit-red-600/20"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
                   />
                 </div>
               </div>
@@ -300,7 +300,7 @@ export default function ProfilePage() {
               <button
                 type="submit"
                 disabled={profileSaving || isMutating}
-                className="inline-flex items-center gap-2 rounded-lg bg-ptit-red-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-ptit-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {profileSaving ? (
                   <>
@@ -319,9 +319,9 @@ export default function ProfilePage() {
         </section>
 
         {/* Card 2: Change Password */}
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-5">
+        <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-6 shadow-sm lg:col-span-5">
           <div className="border-b border-slate-100 pb-4">
-            <span className="text-xs font-semibold uppercase tracking-wider text-ptit-red-700">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
               Bảo mật tài khoản
             </span>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900">
@@ -355,7 +355,7 @@ export default function ProfilePage() {
                   required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-10 text-sm text-slate-900 focus:border-ptit-red-600 focus:outline-none focus:ring-2 focus:ring-ptit-red-600/20"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-10 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
                 />
                 <button
                   type="button"
@@ -383,7 +383,7 @@ export default function ProfilePage() {
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-10 text-sm text-slate-900 focus:border-ptit-red-600 focus:outline-none focus:ring-2 focus:ring-ptit-red-600/20"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-10 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
                 />
                 <button
                   type="button"
@@ -411,7 +411,7 @@ export default function ProfilePage() {
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-10 text-sm text-slate-900 focus:border-ptit-red-600 focus:outline-none focus:ring-2 focus:ring-ptit-red-600/20"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-10 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
                 />
                 <button
                   type="button"
@@ -448,7 +448,7 @@ export default function ProfilePage() {
             <button
               type="submit"
               disabled={passwordSaving || isMutating || !currentPassword || !policyChecks.allValid}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {passwordSaving ? (
                 <>

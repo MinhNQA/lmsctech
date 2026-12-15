@@ -92,11 +92,11 @@ export default function ContentCoursesPage() {
   return (
     <div className="space-y-5">
       {/* Header & Actions */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-sm">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-ptit-red-700">
-              SCR-04 · Kho Khóa học &amp; Học liệu mẫu
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+              Kho Khóa học &amp; Học liệu mẫu
             </span>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900">
               Danh sách Khóa học ({courses.length})
@@ -120,7 +120,7 @@ export default function ContentCoursesPage() {
                   setEditingCourse(null);
                   setModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-ptit-red-800"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-700"
               >
                 <Plus className="h-4 w-4" />
                 <span>Tạo khóa học mới</span>
@@ -130,11 +130,11 @@ export default function ContentCoursesPage() {
         </div>
 
         {!canEdit ? (
-          <div className="mt-4 flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900">
-            <Eye className="h-4 w-4 shrink-0 text-sky-700" />
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-brand-200 bg-sun-50 px-3.5 py-2.5 text-xs text-slate-800">
+            <Eye className="h-4 w-4 shrink-0 text-brand-700" />
             <span>
               <strong>Chế độ chỉ xem:</strong> Chỉ{' '}
-              <strong>NV Quản lý nội dung</strong> hoặc <strong>Admin</strong> mới có
+              <strong>Chuyên viên nội dung</strong> hoặc <strong>Quản trị viên</strong> mới có
               quyền tạo, chỉnh sửa đề cương và xóa học liệu.
             </span>
           </div>
@@ -149,14 +149,14 @@ export default function ContentCoursesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm theo mã khóa học, tên khóa học, mã môn..."
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-ptit-red-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-brand-600 focus:outline-none"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as CourseStatus | '')}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-ptit-red-600 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
           >
             <option value="">Tất cả trạng thái</option>
             <option value={CourseStatus.PUBLISHED}>Đã xuất bản</option>
@@ -175,7 +175,7 @@ export default function ContentCoursesPage() {
       {courses.length === 0 && !loading ? (
         <EmptyState
           title="Chưa có khóa học nào"
-          description="Nhấn Seed Demo ở thanh trên cùng hoặc tạo khóa học mới để xây dựng chương, bài học và video."
+          description="Nhấn Nạp dữ liệu mẫu ở bảng điều khiển góc dưới phải hoặc tạo khóa học mới để xây dựng chương, bài học và video."
           icon={<FolderKanban className="h-6 w-6" />}
         />
       ) : (
@@ -197,16 +197,16 @@ export default function ContentCoursesPage() {
             return (
               <article
                 key={course.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-ptit-red-200"
+                className="flex flex-col justify-between rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-sm transition hover:border-brand-300"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+                    <span className="rounded-lg bg-brand-950 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
                       {course.code}
                     </span>
                     <StatusBadge
                       tone={
-                        course.status === CourseStatus.PUBLISHED ? 'success' : 'warning'
+                        course.status === CourseStatus.PUBLISHED ? 'success' : 'sun'
                       }
                       withDot
                       label={
@@ -220,7 +220,7 @@ export default function ContentCoursesPage() {
                   <h3 className="mt-2.5 text-base font-bold text-slate-900">
                     {course.title}
                   </h3>
-                  <p className="mt-0.5 text-xs font-medium text-ptit-red-700">
+                  <p className="mt-0.5 text-xs font-medium text-brand-700">
                     Môn: {course.subjectName} ({course.subjectCode}) · {course.credits}{' '}
                     tín chỉ
                   </p>
@@ -245,7 +245,7 @@ export default function ContentCoursesPage() {
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                   <Link
                     href={`/content/courses/${course.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-ptit-red-800"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
                   >
                     <FolderKanban className="h-3.5 w-3.5" />
                     <span>{canEdit ? 'Biên tập đề cương' : 'Xem đề cương'}</span>

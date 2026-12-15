@@ -115,16 +115,16 @@ export default function AcademicClassesPage() {
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
-          403 — Không có quyền truy cập
+          Không có quyền truy cập
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          Chỉ tài khoản <strong>NV Giáo vụ</strong> hoặc <strong>Admin</strong> mới
-          được phép truy cập màn hình Quản lý lớp học phần (SCR-05).
+          Chỉ tài khoản <strong>Giáo vụ</strong> hoặc <strong>Quản trị viên</strong> mới
+          được phép truy cập màn hình Quản lý lớp học phần.
         </p>
         <div className="mt-6">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-lg bg-ptit-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-ptit-red-800"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay về Bảng điều khiển</span>
@@ -137,11 +137,11 @@ export default function AcademicClassesPage() {
   return (
     <div className="space-y-5">
       {/* Header & Filters */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-sm">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-ptit-red-700">
-              SCR-05 · Quản lý Lớp học phần &amp; Phân công Giảng viên
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+              Quản lý Lớp học phần &amp; Phân công Giảng viên
             </span>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900">
               Danh sách Lớp học phần ({classes.length})
@@ -152,7 +152,7 @@ export default function AcademicClassesPage() {
             <button
               type="button"
               onClick={() => void fetchData()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Làm mới</span>
@@ -164,7 +164,7 @@ export default function AcademicClassesPage() {
                 setEditingClass(null);
                 setModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-ptit-red-800"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-700"
             >
               <Plus className="h-4 w-4" />
               <span>Mở lớp học phần mới</span>
@@ -180,18 +180,18 @@ export default function AcademicClassesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm theo mã lớp, tên lớp, khóa học, giảng viên..."
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-ptit-red-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-brand-600 focus:outline-none"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as ClassStatus | '')}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-ptit-red-600 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
           >
             <option value="">Tất cả trạng thái</option>
-            <option value={ClassStatus.OPEN}>Đang mở (OPEN)</option>
-            <option value={ClassStatus.CLOSED}>Đã đóng (CLOSED)</option>
+            <option value={ClassStatus.OPEN}>Đang mở</option>
+            <option value={ClassStatus.CLOSED}>Đã đóng</option>
           </select>
         </div>
       </section>
@@ -205,14 +205,14 @@ export default function AcademicClassesPage() {
       {classes.length === 0 && !loading ? (
         <EmptyState
           title="Chưa có lớp học phần nào"
-          description="Nhấn Mở lớp học phần mới hoặc Seed Demo để khởi tạo lớp học."
+          description="Nhấn Mở lớp học phần mới hoặc Nạp dữ liệu mẫu ở góc dưới phải để khởi tạo lớp học."
           icon={<FileSpreadsheet className="h-6 w-6" />}
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-brand-900/[0.08] bg-white shadow-sm">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="bg-brand-50/50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Lớp học phần</th>
                   <th className="px-4 py-3">Khóa học mẫu</th>
@@ -228,7 +228,7 @@ export default function AcademicClassesPage() {
                   return (
                     <tr key={cls.id} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3">
-                        <div className="font-mono text-xs font-semibold text-ptit-red-700">
+                        <div className="font-mono text-xs font-semibold text-brand-700">
                           {cls.code}
                         </div>
                         <div className="font-semibold text-slate-900">{cls.name}</div>
@@ -267,7 +267,7 @@ export default function AcademicClassesPage() {
                         <div className="inline-flex items-center gap-1.5">
                           <Link
                             href={`/academic/classes/${cls.id}`}
-                            className="inline-flex items-center gap-1 rounded-lg bg-ptit-red-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-ptit-red-800"
+                            className="inline-flex items-center gap-1 rounded-xl bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
                           >
                             <Users className="h-3.5 w-3.5" />
                             <span>Ghi danh</span>

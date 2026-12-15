@@ -122,16 +122,16 @@ export default function AdminUsersPage() {
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
-          403 — Không có quyền truy cập
+          Không có quyền truy cập
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          Chỉ tài khoản có vai trò <strong>Admin</strong> mới được phép truy cập
-          màn hình Quản lý người dùng (SCR-03).
+          Chỉ tài khoản có vai trò <strong>Quản trị viên</strong> mới được phép truy cập
+          màn hình Quản lý người dùng.
         </p>
         <div className="mt-6">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-lg bg-ptit-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-ptit-red-800"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay về Bảng điều khiển</span>
@@ -146,11 +146,11 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-5">
       {/* Header & Primary Actions */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-sm">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-ptit-red-700">
-              SCR-03 · Quản trị người dùng &amp; RBAC
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+              Quản trị người dùng &amp; Phân quyền
             </span>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900">
               Danh sách tài khoản hệ thống ({total})
@@ -161,10 +161,10 @@ export default function AdminUsersPage() {
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              <Upload className="h-4 w-4 text-ptit-red-700" />
-              <span>Import CSV (UC03)</span>
+              <Upload className="h-4 w-4 text-brand-700" />
+              <span>Nhập tệp CSV</span>
             </button>
             <button
               type="button"
@@ -172,7 +172,7 @@ export default function AdminUsersPage() {
                 setEditingUser(null);
                 setFormOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-ptit-red-800"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700"
             >
               <Plus className="h-4 w-4" />
               <span>Tạo tài khoản</span>
@@ -192,7 +192,7 @@ export default function AdminUsersPage() {
                 setPage(1);
               }}
               placeholder="Tìm theo tên đăng nhập, họ tên, email, mã SV..."
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-ptit-red-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
             />
           </div>
 
@@ -226,8 +226,8 @@ export default function AdminUsersPage() {
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
             >
               <option value="">Tất cả trạng thái</option>
-              <option value={UserStatus.ACTIVE}>Hoạt động (ACTIVE)</option>
-              <option value={UserStatus.INACTIVE}>Vô hiệu hóa (INACTIVE)</option>
+              <option value={UserStatus.ACTIVE}>Hoạt động</option>
+              <option value={UserStatus.INACTIVE}>Vô hiệu hóa</option>
             </select>
 
             <button
@@ -252,7 +252,7 @@ export default function AdminUsersPage() {
       ) : null}
 
       {/* Users Table */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-brand-900/[0.08] bg-white shadow-sm">
         {!loading && users.length === 0 ? (
           <div className="p-6">
             <EmptyState
@@ -263,7 +263,7 @@ export default function AdminUsersPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="bg-brand-50/50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Tài khoản</th>
                   <th className="px-4 py-3">Họ tên &amp; Email</th>
@@ -287,7 +287,7 @@ export default function AdminUsersPage() {
                             {u.username}
                           </code>
                           {isSelf ? (
-                            <span className="rounded bg-ptit-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-ptit-red-800">
+                            <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
                               Bạn
                             </span>
                           ) : null}
@@ -305,7 +305,7 @@ export default function AdminUsersPage() {
                       </td>
 
                       <td className="px-4 py-3">
-                        <StatusBadge tone="ptit" label={ROLE_LABELS[u.role]} />
+                        <StatusBadge tone="brand" label={ROLE_LABELS[u.role]} />
                       </td>
 
                       <td className="px-4 py-3">

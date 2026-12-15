@@ -183,8 +183,8 @@ export function UserFormModal({
             </h3>
             <p className="text-xs text-slate-500">
               {editingUser
-                ? 'Cập nhật thông tin, vai trò RBAC hoặc trạng thái hoạt động (BR-28, BR-29).'
-                : 'Tài khoản do Admin cấp phát nội bộ.'}
+                ? 'Cập nhật thông tin, vai trò hoặc trạng thái hoạt động.'
+                : 'Tài khoản do Quản trị viên cấp phát nội bộ.'}
             </p>
           </div>
           <button
@@ -256,7 +256,7 @@ export function UserFormModal({
 
             <div>
               <label className="block text-xs font-medium text-slate-700">
-                Vai trò (Role) <span className="text-red-600">*</span>
+                Vai trò <span className="text-red-600">*</span>
               </label>
               <select
                 value={role}
@@ -325,8 +325,8 @@ export function UserFormModal({
                 onChange={(e) => setStatus(e.target.value as UserStatus)}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
               >
-                <option value={UserStatus.ACTIVE}>Hoạt động (ACTIVE)</option>
-                <option value={UserStatus.INACTIVE}>Vô hiệu hóa (INACTIVE)</option>
+                <option value={UserStatus.ACTIVE}>Hoạt động</option>
+                <option value={UserStatus.INACTIVE}>Vô hiệu hóa</option>
               </select>
             </div>
           </div>
@@ -349,7 +349,7 @@ export function UserFormModal({
                 type="checkbox"
                 checked={unlock}
                 onChange={(e) => setUnlock(e.target.checked)}
-                className="h-4 w-4 rounded border-amber-400 text-ptit-red-700"
+                className="h-4 w-4 rounded border-amber-400 text-brand-600"
               />
               <span>
                 Tài khoản đang bị khóa tạm thời — tích chọn để{' '}
@@ -369,7 +369,7 @@ export function UserFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
             >
               {saving ? (
                 <>
@@ -532,7 +532,7 @@ export function ResetPasswordModal({
             <button
               type="submit"
               disabled={saving || !validPolicy || !matches}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -549,7 +549,7 @@ export function ResetPasswordModal({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 3. Bulk Import CSV Modal (UC03)                                            */
+/* 3. Bulk Import CSV Modal                                                   */
 /* -------------------------------------------------------------------------- */
 
 const SAMPLE_CSV = `username,fullName,email,role,studentCode,password
@@ -739,11 +739,11 @@ export function BulkImportModal({
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <h3 className="text-base font-bold text-slate-900">
-              Import hàng loạt tài khoản từ CSV (UC03)
+              Nhập hàng loạt tài khoản từ CSV
             </h3>
             <p className="text-xs text-slate-500">
               Định dạng cột:{' '}
-              <code className="font-mono text-ptit-red-700">
+              <code className="font-mono text-brand-700">
                 username,fullName,email,role,studentCode,password
               </code>
             </p>
@@ -760,8 +760,8 @@ export function BulkImportModal({
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-            <Upload className="h-3.5 w-3.5 text-ptit-red-700" />
-            <span>Chọn file .CSV</span>
+            <Upload className="h-3.5 w-3.5 text-brand-700" />
+            <span>Chọn tệp .CSV</span>
             <input
               type="file"
               accept=".csv,text/csv"
@@ -796,7 +796,7 @@ export function BulkImportModal({
             setPreviewResult(null);
           }}
           placeholder="Dán dữ liệu CSV tại đây..."
-          className="mt-3 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-800 focus:border-ptit-red-600 focus:bg-white focus:outline-none"
+          className="mt-3 w-full rounded-xl border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-800 focus:border-brand-600 focus:bg-white focus:outline-none"
         />
 
         {errorMsg ? (
@@ -885,20 +885,20 @@ export function BulkImportModal({
             type="button"
             disabled={running || parsedRows.length === 0}
             onClick={() => void handleDryRun()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ptit-red-300 bg-ptit-red-50 px-4 py-2 text-xs font-semibold text-ptit-red-800 hover:bg-ptit-red-100 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-300 bg-brand-50 px-4 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-50"
           >
             {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-            <span>Kiểm tra (Dry-Run)</span>
+            <span>Kiểm tra trước</span>
           </button>
           <button
             type="button"
             disabled={running || !previewResult || previewResult.validCount === 0}
             onClick={() => void handleConfirmImport()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             <span>
-              Xác nhận Import
+              Xác nhận nhập
               {previewResult && previewResult.validCount > 0
                 ? ` (${previewResult.validCount})`
                 : ''}

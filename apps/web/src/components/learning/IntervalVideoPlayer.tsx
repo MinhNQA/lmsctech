@@ -326,14 +326,14 @@ export function IntervalVideoPlayer({
       </div>
 
       {/* Player Controls & Interval Progress Bar */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Play className="h-4 w-4 text-ptit-red-700" />
+              <Play className="h-4 w-4 text-brand-600" />
               <h3 className="text-sm font-bold text-slate-900">{video.title}</h3>
               {percent >= 80 ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-semibold text-brand-800">
                   <CheckCircle2 className="h-3 w-3" />
                   Đạt ≥ 80%
                 </span>
@@ -352,7 +352,7 @@ export function IntervalVideoPlayer({
                 </strong>
               </span>
               {lastSyncText ? (
-                <span className="text-emerald-700">{lastSyncText}</span>
+                <span className="text-brand-700">{lastSyncText}</span>
               ) : null}
             </p>
           </div>
@@ -364,7 +364,7 @@ export function IntervalVideoPlayer({
                   type="button"
                   disabled={syncing}
                   onClick={() => void syncProgressNow()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-50 disabled:opacity-50"
                 >
                   {syncing ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -377,10 +377,10 @@ export function IntervalVideoPlayer({
                   type="button"
                   disabled={syncing || percent >= 100}
                   onClick={() => void handleDemoWatch20s()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-ptit-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <FastForward className="h-3.5 w-3.5" />
-                  <span>+20s xem thực tế (Demo)</span>
+                  <span>+20s xem mẫu</span>
                 </button>
               </>
             ) : null}
@@ -390,11 +390,11 @@ export function IntervalVideoPlayer({
         {/* Visual Watched Intervals Timeline */}
         <div className="mt-4">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-            <span>Bản đồ các đoạn đã xem thực tế (Interval Merging · Tua nhanh không tính)</span>
-            <span className="font-mono text-ptit-red-700">{video.percent.toFixed(0)}%</span>
+            <span>Bản đồ các đoạn đã xem thực tế (tua nhanh không tính)</span>
+            <span className="font-mono text-brand-700">{video.percent.toFixed(0)}%</span>
           </div>
 
-          <div className="relative mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-200">
+          <div className="relative mt-2 h-3 w-full overflow-hidden rounded-full bg-brand-100">
             {video.watchedIntervals.map(([start, end], idx) => {
               const leftPct = Math.max(0, Math.min(100, (start / effectiveDuration) * 100));
               const widthPct = Math.max(
@@ -405,7 +405,7 @@ export function IntervalVideoPlayer({
                 <div
                   key={`${start}-${end}-${idx}`}
                   title={`[${Math.round(start)}s – ${Math.round(end)}s]`}
-                  className="absolute top-0 h-full bg-emerald-600 transition-all"
+                  className="absolute top-0 h-full bg-brand-600 transition-all"
                   style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                 />
               );
@@ -415,13 +415,13 @@ export function IntervalVideoPlayer({
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             {video.watchedIntervals.length === 0 ? (
               <span className="text-[11px] text-slate-400">
-                Chưa có đoạn xem nào được ghi nhận. Phát video hoặc nhấn &quot;+20s xem thực tế (Demo)&quot;.
+                Chưa có đoạn xem nào được ghi nhận. Phát video hoặc nhấn &quot;+20s xem mẫu&quot;.
               </span>
             ) : (
               video.watchedIntervals.map(([start, end], idx) => (
                 <span
                   key={`${start}-${end}-${idx}`}
-                  className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-800"
+                  className="rounded-lg border border-brand-200 bg-brand-50 px-2 py-0.5 font-mono text-[11px] font-medium text-brand-800"
                 >
                   [{Math.round(start)}s – {Math.round(end)}s]
                 </span>

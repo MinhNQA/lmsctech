@@ -25,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" className={beVietnamPro.variable}>
-      <body className="flex min-h-screen flex-col bg-slate-50 font-sans text-slate-900 antialiased">
+      <body className="flex min-h-screen flex-col bg-[#F7FAF6] font-sans text-slate-900 antialiased">
         <ToastProvider>
           <DataProviderProvider>
             <DemoControlBar />

@@ -34,12 +34,6 @@ import { useDataProvider } from '@/lib/data-provider/data-provider.context';
 import { ClientApiError } from '@/lib/data-provider/types';
 import { formatCountdownSec } from '@/lib/format';
 
-/**
- * NOTE (BR-13 / AC-03):
- * SCR-11 intentionally implements ZERO tab-switch, visibilitychange, or window blur
- * monitoring, warnings, or penalties.
- */
-
 type SyncStatus = 'saved' | 'saving' | 'pending_retry';
 
 interface LocalQuizDraft {
@@ -426,8 +420,8 @@ export default function StudentQuizAttemptPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-12">
-        <Loader2 className="h-6 w-6 animate-spin text-ptit-red-700" />
+      <div className="flex items-center justify-center rounded-2xl border border-brand-900/[0.08] bg-white p-12">
+        <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
         <span className="ml-2 text-sm text-slate-600">
           Đang khởi tạo phòng thi và đồng bộ đồng hồ máy chủ...
         </span>
@@ -443,7 +437,7 @@ export default function StudentQuizAttemptPage() {
         action={
           <Link
             href={`/student/classes/${classId}/learn`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay lại Không gian học tập</span>
@@ -461,17 +455,17 @@ export default function StudentQuizAttemptPage() {
   return (
     <div className="space-y-5">
       {/* Top Exam Status Bar */}
-      <section className="sticky top-16 z-10 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="sticky top-16 z-10 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-sm">
         <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-ptit-red-700 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+              <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
                 Lần làm #{runtime.attempt.attemptNo}
               </span>
               {runtime.resumed ? (
                 <StatusBadge
-                  tone="info"
-                  label="Khôi phục phiên làm bài (Resume)"
+                  tone="sun"
+                  label="Khôi phục phiên làm bài"
                 />
               ) : null}
 
@@ -484,7 +478,7 @@ export default function StudentQuizAttemptPage() {
                 <button
                   type="button"
                   onClick={() => void flushAnswersToServer()}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-sun-300 bg-sun-50 px-2.5 py-0.5 text-xs font-medium text-sun-800 hover:bg-sun-100"
                 >
                   <CloudOff className="h-3 w-3" />
                   <span>Chưa lưu — tự thử lại</span>
@@ -502,8 +496,8 @@ export default function StudentQuizAttemptPage() {
             <div
               className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 font-mono text-sm font-bold ${
                 isTimeUrgent
-                  ? 'border-red-300 bg-red-50 text-red-700'
-                  : 'border-slate-200 bg-slate-50 text-slate-900'
+                  ? 'border-rose-300 bg-rose-50 text-rose-700'
+                  : 'border-brand-200 bg-brand-50 text-brand-900'
               }`}
             >
               <Clock className="h-4 w-4 shrink-0" />
@@ -514,7 +508,7 @@ export default function StudentQuizAttemptPage() {
               type="button"
               disabled={submitting}
               onClick={() => setConfirmOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-ptit-red-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               <span>Nộp bài ({answeredCount}/{totalQuestions})</span>
@@ -527,7 +521,7 @@ export default function StudentQuizAttemptPage() {
       <div className="flex flex-col gap-5 lg:flex-row">
         {/* Questions Workspace */}
         <div className="min-w-0 flex-1 space-y-4">
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs">
+          <div className="flex items-center justify-between rounded-xl border border-brand-100 bg-white px-4 py-2.5 text-xs">
             <span className="font-medium text-slate-600">
               Đã chọn{' '}
               <strong className="text-slate-900">
@@ -538,7 +532,7 @@ export default function StudentQuizAttemptPage() {
             <button
               type="button"
               onClick={() => setShowAllMode((prev) => !prev)}
-              className="font-semibold text-ptit-red-700 hover:underline"
+              className="font-semibold text-brand-700 hover:underline"
             >
               {showAllMode ? 'Xem từng câu' : 'Xem toàn bộ đề'}
             </button>
@@ -553,14 +547,14 @@ export default function StudentQuizAttemptPage() {
                 <article
                   key={q.id}
                   id={`quiz-q-${q.id}`}
-                  className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                  className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded bg-slate-900 px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
+                    <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
                       Câu {qIndex + 1} / {totalQuestions}
                     </span>
                     {selectedOptId ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Đã chọn đáp án
                       </span>
@@ -581,8 +575,8 @@ export default function StudentQuizAttemptPage() {
                           key={opt.id}
                           className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition ${
                             isChecked
-                              ? 'border-ptit-red-600 bg-ptit-red-50/70 font-medium text-ptit-red-950 shadow-sm'
-                              : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                              ? 'border-brand-600 bg-brand-50 font-medium text-brand-950 shadow-sm'
+                              : 'border-slate-200 bg-white text-slate-800 hover:border-brand-200 hover:bg-brand-50/30'
                           }`}
                         >
                           <input
@@ -591,12 +585,12 @@ export default function StudentQuizAttemptPage() {
                             value={opt.id}
                             checked={isChecked}
                             onChange={() => handleSelectOption(q.id, opt.id)}
-                            className="h-4 w-4 shrink-0 text-ptit-red-700"
+                            className="h-4 w-4 shrink-0 text-brand-600"
                           />
                           <span
                             className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
                               isChecked
-                                ? 'border-ptit-red-700 bg-ptit-red-700 text-white'
+                                ? 'border-brand-600 bg-brand-600 text-white'
                                 : 'border-slate-300 bg-slate-50 text-slate-600'
                             }`}
                           >
@@ -618,7 +612,7 @@ export default function StudentQuizAttemptPage() {
                 type="button"
                 disabled={currentIdx === 0}
                 onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-white px-4 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-50 disabled:opacity-40"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span>Câu trước</span>
@@ -629,7 +623,7 @@ export default function StudentQuizAttemptPage() {
                 onClick={() =>
                   setCurrentIdx((i) => Math.min(totalQuestions - 1, i + 1))
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
               >
                 <span>Câu tiếp theo</span>
                 <ArrowRight className="h-4 w-4" />
@@ -640,7 +634,7 @@ export default function StudentQuizAttemptPage() {
 
         {/* Question Navigator Grid */}
         <aside className="w-full shrink-0 lg:w-72">
-          <div className="sticky top-36 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="sticky top-36 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Danh sách câu hỏi ({answeredCount}/{totalQuestions})
             </h3>
@@ -660,11 +654,11 @@ export default function StudentQuizAttemptPage() {
                           ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                       }
                     }}
-                    className={`flex h-9 items-center justify-center rounded-lg border font-mono text-xs font-bold transition ${
+                    className={`flex h-9 items-center justify-center rounded-xl border font-mono text-xs font-bold transition ${
                       isCurrent
-                        ? 'border-ptit-red-700 bg-ptit-red-700 text-white ring-2 ring-ptit-red-200'
+                        ? 'border-brand-600 bg-brand-600 text-white ring-2 ring-brand-200'
                         : isAnswered
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                          ? 'border-brand-300 bg-brand-50 text-brand-800 hover:bg-brand-100'
                           : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
                     }`}
                   >
@@ -674,9 +668,9 @@ export default function StudentQuizAttemptPage() {
               })}
             </div>
 
-            <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+            <div className="mt-4 space-y-1.5 border-t border-brand-100 pt-3 text-[11px] text-slate-500">
               <div className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded bg-emerald-200" />
+                <span className="h-3 w-3 rounded bg-brand-200" />
                 <span>Đã chọn đáp án</span>
               </div>
               <div className="flex items-center gap-2">
@@ -684,7 +678,7 @@ export default function StudentQuizAttemptPage() {
                 <span>Chưa trả lời</span>
               </div>
               <p className="pt-1 text-[11px] text-slate-400">
-                <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-emerald-600" />
+                <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-brand-600" />
                 Bản nháp được lưu cục bộ &amp; tự đồng bộ khi có mạng.
               </p>
             </div>
@@ -695,7 +689,7 @@ export default function StudentQuizAttemptPage() {
       {/* Confirm Submit Modal */}
       {confirmOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl border border-brand-200 bg-white p-6 shadow-xl">
             <h3 className="text-base font-bold text-slate-900">
               Xác nhận nộp bài kiểm tra?
             </h3>
@@ -708,8 +702,8 @@ export default function StudentQuizAttemptPage() {
               bài này.
             </p>
             {answeredCount < totalQuestions ? (
-              <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-sun-300 bg-sun-50 p-3 text-xs text-sun-800">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-sun-700" />
                 <span>
                   Vẫn còn {totalQuestions - answeredCount} câu hỏi chưa có đáp án.
                 </span>
@@ -721,7 +715,7 @@ export default function StudentQuizAttemptPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => setConfirmOpen(false)}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Quay lại làm tiếp
               </button>
@@ -729,7 +723,7 @@ export default function StudentQuizAttemptPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleSubmitAttempt(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
               >
                 {submitting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -210,16 +210,16 @@ export default function LecturerProgressPage() {
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
-          403 — Không có quyền truy cập
+          Không có quyền truy cập
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          Chỉ <strong>Giảng viên</strong>, <strong>NV Giáo vụ</strong> hoặc{' '}
-          <strong>Admin</strong> mới được phép truy cập màn hình Giám sát tiến độ lớp học (SCR-17).
+          Chỉ <strong>Giảng viên</strong>, <strong>Giáo vụ</strong> hoặc{' '}
+          <strong>Quản trị viên</strong> mới được phép truy cập trang Giám sát tiến độ lớp học.
         </p>
         <div className="mt-6">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-lg bg-ptit-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-ptit-red-800"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay về Bảng điều khiển</span>
@@ -232,11 +232,11 @@ export default function LecturerProgressPage() {
   return (
     <div className="space-y-5">
       {/* Header & Class Selector */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-ptit-red-700">
-              SCR-17 · Giám sát Tiến độ &amp; Phổ điểm Lớp học
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+              Giám sát Tiến độ &amp; Phổ điểm Lớp học
             </span>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900">
               {monitor?.classInfo
@@ -249,17 +249,17 @@ export default function LecturerProgressPage() {
             {selectedClassId ? (
               <Link
                 href={`/academic/classes/closure?classId=${encodeURIComponent(selectedClassId)}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-ptit-red-200 bg-ptit-red-50 px-3 py-2 text-xs font-semibold text-ptit-red-800 hover:bg-ptit-red-100"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sun-300 bg-sun-50 px-3 py-2 text-xs font-semibold text-sun-800 hover:bg-sun-100"
               >
                 <Lock className="h-3.5 w-3.5" />
-                <span>Xem trước Đóng lớp (SCR-18)</span>
+                <span>Xem trước Đóng lớp</span>
               </Link>
             ) : null}
             <button
               type="button"
               onClick={() => selectedClassId && void fetchMonitor(selectedClassId)}
               disabled={!selectedClassId || loadingMonitor}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-50 disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${loadingClasses || loadingMonitor ? 'animate-spin' : ''}`}
@@ -281,7 +281,7 @@ export default function LecturerProgressPage() {
               id="lecturer-progress-class-select"
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-ptit-red-600 focus:outline-none"
+              className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
             >
               {classes.length === 0 ? (
                 <option value="">Không có lớp học phần nào</option>
@@ -297,7 +297,7 @@ export default function LecturerProgressPage() {
           </div>
 
           {monitor?.classInfo ? (
-            <div className="flex flex-col justify-end rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">
+            <div className="flex flex-col justify-end rounded-xl border border-brand-100 bg-brand-50/40 px-3.5 py-2 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-slate-500">Khóa học:</span>
                 <span className="truncate font-semibold text-slate-800">
@@ -326,17 +326,17 @@ export default function LecturerProgressPage() {
       {!loadingClasses && classes.length === 0 ? (
         <EmptyState
           title="Chưa có lớp học phần được phân công"
-          description="Nhấn Seed Demo ở Bảng điều khiển hoặc liên hệ NV Giáo vụ để được gán lớp giảng dạy."
+          description="Nạp dữ liệu mẫu hoặc liên hệ Giáo vụ để được gán lớp giảng dạy."
           icon={<BookOpen className="h-6 w-6" />}
         />
       ) : monitor ? (
         <>
           {/* KPI Cards */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-slate-500">Sĩ số lớp</span>
-                <Users className="h-4 w-4 text-ptit-red-700" />
+                <Users className="h-4 w-4 text-brand-600" />
               </div>
               <p className="mt-2 text-2xl font-bold text-slate-900">
                 {monitor.totalStudents}
@@ -344,17 +344,17 @@ export default function LecturerProgressPage() {
               <p className="mt-1 text-xs text-slate-500">Sinh viên đã ghi danh</p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-slate-500">Video trung bình cả lớp</span>
-                <TrendingUp className="h-4 w-4 text-ptit-red-700" />
+                <TrendingUp className="h-4 w-4 text-brand-600" />
               </div>
               <p className="mt-2 text-2xl font-bold text-slate-900">
                 {Math.round(monitor.averageVideoPercent)}%
               </p>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-brand-100">
                 <div
-                  className="h-full rounded-full bg-ptit-red-700"
+                  className="h-full rounded-full bg-brand-600"
                   style={{
                     width: `${Math.min(100, Math.max(0, monitor.averageVideoPercent))}%`,
                   }}
@@ -362,46 +362,46 @@ export default function LecturerProgressPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-slate-500">Điểm TB tạm tính của lớp</span>
-                <Award className="h-4 w-4 text-ptit-red-700" />
+                <Award className="h-4 w-4 text-brand-600" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-ptit-red-700">
+              <p className="mt-2 text-2xl font-bold text-brand-700">
                 {monitor.averageProvisionalScore !== null
                   ? monitor.averageProvisionalScore.toFixed(2)
                   : 'Chưa có'}
               </p>
-              <p className="mt-1 text-xs text-slate-500">Tính trên điểm đã công bố (BR-26)</p>
+              <p className="mt-1 text-xs text-slate-500">Tính trên điểm đã công bố</p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="rounded-2xl border border-sun-200 bg-sun-50/70 p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">SV còn đầu việc chờ</span>
-                <AlertCircle className="h-4 w-4 text-amber-600" />
+                <span className="text-xs font-medium text-sun-800">SV còn đầu việc chờ</span>
+                <AlertCircle className="h-4 w-4 text-sun-500" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
+              <p className="mt-2 text-2xl font-bold text-sun-800">
                 {pendingStudentCount}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Sinh viên chưa hoàn tất Quiz/Bài tập
+              <p className="mt-1 text-xs text-sun-700">
+                Sinh viên chưa hoàn tất bài đánh giá
               </p>
             </div>
           </section>
 
           {/* Responsive CSS Score Distribution Chart */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                  <BarChart3 className="h-4 w-4 text-ptit-red-700" />
+                  <BarChart3 className="h-4 w-4 text-brand-600" />
                   <span>Biểu đồ Phổ điểm tạm tính (5 khoảng điểm)</span>
                 </h3>
                 <p className="text-xs text-slate-500">
                   Phân bố sinh viên theo thang điểm tạm tính: 0–4, 4–5.5, 5.5–7, 7–8.5, 8.5–10
                 </p>
               </div>
-              <StatusBadge tone="ptit" label="Thang điểm 10" />
+              <StatusBadge tone="brand" label="Thang điểm 10" />
             </div>
 
             <div className="mt-6 grid grid-cols-5 items-end gap-3 sm:gap-6">
@@ -419,16 +419,16 @@ export default function LecturerProgressPage() {
                         ({share}%)
                       </span>
                     </span>
-                    <div className="flex h-36 w-full max-w-[72px] items-end rounded-lg bg-slate-100 p-1">
+                    <div className="flex h-36 w-full max-w-[72px] items-end rounded-xl bg-brand-50 p-1">
                       <div
-                        className="w-full rounded-md bg-gradient-to-t from-ptit-red-700 to-ptit-red-500 transition-all duration-300"
+                        className="w-full rounded-lg bg-gradient-to-t from-brand-700 to-brand-400 transition-all duration-300"
                         style={{
                           height: `${bucket.count > 0 ? Math.max(12, heightPercent) : 0}%`,
                         }}
                         title={`Khoảng ${bucket.label}: ${bucket.count} sinh viên`}
                       />
                     </div>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
+                    <span className="rounded-lg bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-800">
                       {bucket.label}
                     </span>
                   </div>
@@ -438,15 +438,15 @@ export default function LecturerProgressPage() {
           </section>
 
           {/* Student Progress Table with Search, Filter, Sort */}
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-200 p-5">
+          <section className="overflow-hidden rounded-2xl border border-brand-900/[0.08] bg-white shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
+            <div className="border-b border-brand-100 p-5">
               <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">
                     Bảng theo dõi Sinh viên ({filteredStudents.length}/{monitor.totalStudents})
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Nhấp vào từng sinh viên để xem chi tiết điểm từng bài Quiz và Bài tập tự luận.
+                    Nhấp vào từng sinh viên để xem chi tiết điểm từng bài kiểm tra và bài tập tự luận.
                   </p>
                 </div>
 
@@ -454,7 +454,7 @@ export default function LecturerProgressPage() {
                   <select
                     value={sortField}
                     onChange={(e) => setSortField(e.target.value as SortField)}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-ptit-red-600 focus:outline-none"
+                    className="rounded-xl border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-brand-600 focus:outline-none"
                   >
                     <option value="studentCode">Sắp xếp: Mã SV</option>
                     <option value="fullName">Sắp xếp: Họ tên</option>
@@ -466,7 +466,7 @@ export default function LecturerProgressPage() {
                   <button
                     type="button"
                     onClick={() => setSortAsc((prev) => !prev)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-xl border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-50"
                   >
                     <ArrowDownUp className="h-3.5 w-3.5" />
                     <span>{sortAsc ? 'Tăng dần' : 'Giảm dần'}</span>
@@ -482,14 +482,14 @@ export default function LecturerProgressPage() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Tìm theo MSSV, họ tên hoặc email..."
-                    className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-ptit-red-600 focus:outline-none"
+                    className="w-full rounded-xl border border-brand-200 bg-brand-50/30 py-2 pl-9 pr-3 text-sm focus:border-brand-600 focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <select
                   value={filterMode}
                   onChange={(e) => setFilterMode(e.target.value as StudentFilterMode)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-ptit-red-600 focus:outline-none"
+                  className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
                 >
                   <option value="ALL">Tất cả sinh viên</option>
                   <option value="HAS_PENDING">Còn đầu việc chờ (&gt;0)</option>
@@ -508,13 +508,13 @@ export default function LecturerProgressPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-sm">
-                  <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <table className="min-w-full divide-y divide-brand-100 text-sm">
+                  <thead className="bg-brand-50/50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
                       <th className="px-4 py-3">MSSV</th>
                       <th className="px-4 py-3">Họ và tên</th>
                       <th className="px-4 py-3">Video (%)</th>
-                      <th className="px-4 py-3">Mở khóa Quiz</th>
+                      <th className="px-4 py-3">Mở khóa bài kiểm tra</th>
                       <th className="px-4 py-3">Chưa hoàn thành</th>
                       <th className="px-4 py-3 text-right">TB tạm tính</th>
                       <th className="px-4 py-3 text-right">Chi tiết</th>
@@ -525,9 +525,9 @@ export default function LecturerProgressPage() {
                       <tr
                         key={student.studentId}
                         onClick={() => setSelectedStudent(student)}
-                        className="cursor-pointer transition hover:bg-ptit-red-50/40"
+                        className="cursor-pointer transition hover:bg-brand-50/40"
                       >
-                        <td className="px-4 py-3 font-mono text-xs font-semibold text-ptit-red-700">
+                        <td className="px-4 py-3 font-mono text-xs font-semibold text-brand-700">
                           {student.studentCode}
                         </td>
                         <td className="px-4 py-3">
@@ -536,12 +536,12 @@ export default function LecturerProgressPage() {
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
-                            <div className="h-2 w-20 overflow-hidden rounded-full bg-slate-200">
+                            <div className="h-2 w-20 overflow-hidden rounded-full bg-brand-100">
                               <div
                                 className={`h-full rounded-full ${
                                   student.overallVideoPercent >= 80
-                                    ? 'bg-emerald-600'
-                                    : 'bg-ptit-red-600'
+                                    ? 'bg-brand-600'
+                                    : 'bg-sun-400'
                                 }`}
                                 style={{
                                   width: `${Math.min(100, Math.max(0, student.overallVideoPercent))}%`,
@@ -578,7 +578,7 @@ export default function LecturerProgressPage() {
                               e.stopPropagation();
                               setSelectedStudent(student);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-brand-200 px-2.5 py-1 text-xs font-semibold text-brand-800 hover:bg-brand-50"
                           >
                             <Eye className="h-3.5 w-3.5" />
                             <span>Xem</span>
@@ -603,9 +603,9 @@ export default function LecturerProgressPage() {
           aria-label="Chi tiết tiến độ sinh viên"
         >
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
-            <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
+            <div className="flex items-start justify-between border-b border-brand-100 px-6 py-4">
               <div>
-                <span className="font-mono text-xs font-semibold text-ptit-red-700">
+                <span className="font-mono text-xs font-semibold text-brand-700">
                   {selectedStudent.studentCode}
                 </span>
                 <h3 className="text-lg font-bold text-slate-900">
@@ -617,7 +617,7 @@ export default function LecturerProgressPage() {
                 type="button"
                 onClick={() => setSelectedStudent(null)}
                 aria-label="Đóng hộp thoại"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-brand-50 hover:text-slate-600"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -625,21 +625,21 @@ export default function LecturerProgressPage() {
 
             <div className="space-y-5 p-6">
               <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="rounded-xl border border-brand-100 bg-brand-50/40 p-3">
                   <p className="text-xs text-slate-500">Video đã xem</p>
                   <p className="mt-1 text-lg font-bold text-slate-900">
                     {Math.round(selectedStudent.overallVideoPercent)}%
                   </p>
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="rounded-xl border border-brand-100 bg-brand-50/40 p-3">
                   <p className="text-xs text-slate-500">Chương mở khóa</p>
                   <p className="mt-1 text-lg font-bold text-slate-900">
                     {selectedStudent.chaptersUnlocked}/{selectedStudent.totalChapters}
                   </p>
                 </div>
-                <div className="rounded-lg border border-ptit-red-200 bg-ptit-red-50/50 p-3">
-                  <p className="text-xs text-ptit-red-700">TB tạm tính (BR-26)</p>
-                  <p className="mt-1 text-lg font-bold text-ptit-red-800">
+                <div className="rounded-xl border border-sun-200 bg-sun-50 p-3">
+                  <p className="text-xs text-sun-800">TB tạm tính</p>
+                  <p className="mt-1 text-lg font-bold text-sun-800">
                     {selectedStudent.provisionalAverage !== null
                       ? selectedStudent.provisionalAverage.toFixed(2)
                       : 'Chưa có'}
@@ -650,13 +650,13 @@ export default function LecturerProgressPage() {
               {/* Quiz Breakdown */}
               <div>
                 <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
-                  <ClipboardCheck className="h-4 w-4 text-ptit-red-700" />
-                  <span>Điểm Quiz ({selectedStudent.quizScores.length})</span>
+                  <ClipboardCheck className="h-4 w-4 text-brand-600" />
+                  <span>Điểm bài kiểm tra ({selectedStudent.quizScores.length})</span>
                 </h4>
                 {selectedStudent.quizScores.length === 0 ? (
-                  <p className="text-xs text-slate-500">Chưa có bài Quiz nào.</p>
+                  <p className="text-xs text-slate-500">Chưa có bài kiểm tra nào.</p>
                 ) : (
-                  <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                  <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                     {selectedStudent.quizScores.map((q) => (
                       <div
                         key={q.quizId}
@@ -675,13 +675,13 @@ export default function LecturerProgressPage() {
               {/* Assignment Breakdown */}
               <div>
                 <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
-                  <FileText className="h-4 w-4 text-ptit-red-700" />
+                  <FileText className="h-4 w-4 text-brand-600" />
                   <span>Điểm Bài tập Tự luận ({selectedStudent.assignmentScores.length})</span>
                 </h4>
                 {selectedStudent.assignmentScores.length === 0 ? (
                   <p className="text-xs text-slate-500">Chưa có bài tập tự luận nào.</p>
                 ) : (
-                  <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                  <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                     {selectedStudent.assignmentScores.map((a) => (
                       <div
                         key={a.assignmentId}
@@ -696,7 +696,7 @@ export default function LecturerProgressPage() {
                             a.isAbsent ? (
                               <StatusBadge tone="danger" label="Vắng" />
                             ) : a.score !== null ? (
-                              <span className="font-mono font-bold text-emerald-700">
+                              <span className="font-mono font-bold text-brand-700">
                                 {a.score.toFixed(2)}
                               </span>
                             ) : (
@@ -713,11 +713,11 @@ export default function LecturerProgressPage() {
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-slate-200 px-6 py-3">
+            <div className="flex justify-end border-t border-brand-100 px-6 py-3">
               <button
                 type="button"
                 onClick={() => setSelectedStudent(null)}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700"
               >
                 Đóng
               </button>

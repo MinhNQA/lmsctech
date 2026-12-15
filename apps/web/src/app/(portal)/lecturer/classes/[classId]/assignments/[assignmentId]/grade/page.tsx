@@ -75,7 +75,7 @@ export default function LecturerAssignmentGradePage() {
   const [savingStudentId, setSavingStudentId] = useState<string | null>(null);
   const [bulkPublishing, setBulkPublishing] = useState(false);
 
-  // BR-23 Mandatory Reason Modal
+  // Mandatory Reason Modal on repeated regrade
   const [pendingAction, setPendingAction] =
     useState<PendingReasonAction | null>(null);
   const [editReason, setEditReason] = useState('');
@@ -194,19 +194,18 @@ export default function LecturerAssignmentGradePage() {
     let parsedScore: number | null = null;
     if (!draft.isAbsent) {
       if (draft.scoreStr.trim() === '') {
-        toast.warning('Vui lòng nhập điểm từ 0 đến 10 hoặc đánh dấu Vắng.');
+        toast.error('Vui lòng nhập điểm từ 0 đến 10 hoặc đánh dấu Vắng.');
         return;
       }
       const num = Number(draft.scoreStr);
       if (!Number.isFinite(num) || num < 0 || num > 10) {
-        toast.warning('Điểm số phải nằm trong khoảng 0 đến 10.');
+        toast.error('Điểm số không hợp lệ. Điểm phải nằm trong khoảng từ 0 đến 10.');
         return;
       }
       parsedScore = Math.round(num * 100) / 100;
     }
 
     const sub = row.submission;
-    // BR-23: Mandatory reason modal when isPublished && publishedEditCount >= 2
     if (sub?.isPublished && sub.publishedEditCount >= 2) {
       setEditReason('');
       setPendingAction({
@@ -290,10 +289,10 @@ export default function LecturerAssignmentGradePage() {
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
-          403 — Không có quyền truy cập
+          Không có quyền truy cập
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          Chỉ Giảng viên hoặc Admin mới được chấm điểm bài tập (SCR-15).
+          Chỉ Giảng viên hoặc Quản trị viên mới được chấm điểm bài tập.
         </p>
       </div>
     );
@@ -301,8 +300,8 @@ export default function LecturerAssignmentGradePage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-12">
-        <Loader2 className="h-6 w-6 animate-spin text-ptit-red-700" />
+      <div className="flex items-center justify-center rounded-2xl border border-brand-900/[0.08] bg-white p-12">
+        <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
         <span className="ml-2 text-sm text-slate-600">
           Đang tải bảng chấm điểm bài tập...
         </span>
@@ -318,7 +317,7 @@ export default function LecturerAssignmentGradePage() {
         action={
           <Link
             href={`/lecturer/classes/${classId}/assignments`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay lại Quản lý Bài tập</span>
@@ -345,25 +344,25 @@ export default function LecturerAssignmentGradePage() {
   return (
     <div className="space-y-5">
       {/* Header & Summary */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         <Link
           href={`/lecturer/classes/${classId}/assignments`}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-ptit-red-700 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Quay lại Quản lý Bài tập (SCR-13)</span>
+          <span>Quay lại Quản lý Bài tập</span>
         </Link>
 
         <div className="mt-3 flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-white">
+              <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
                 {board.classCode}
               </span>
               <StatusBadge
                 tone={isClosed ? 'neutral' : 'success'}
                 withDot
-                label={isClosed ? 'Đã đóng (CLOSED)' : 'Đang mở (OPEN)'}
+                label={isClosed ? 'Đã đóng' : 'Đang mở'}
               />
             </div>
             <h2 className="mt-2 text-xl font-bold text-slate-900">
@@ -373,7 +372,7 @@ export default function LecturerAssignmentGradePage() {
               Sinh viên: <strong>{board.rows.length}</strong> · Đã nộp:{' '}
               <strong>{submittedCount}</strong> · Đã chấm:{' '}
               <strong>{gradedCount}</strong> · Đã công bố:{' '}
-              <strong className="text-emerald-700">{publishedCount}</strong>
+              <strong className="text-brand-700">{publishedCount}</strong>
             </p>
           </div>
 
@@ -381,7 +380,7 @@ export default function LecturerAssignmentGradePage() {
             <button
               type="button"
               onClick={() => void fetchBoard()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-50"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Làm mới</span>
@@ -391,7 +390,7 @@ export default function LecturerAssignmentGradePage() {
                 type="button"
                 disabled={bulkPublishing}
                 onClick={() => void handleBulkPublish()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50"
               >
                 {bulkPublishing ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -405,10 +404,10 @@ export default function LecturerAssignmentGradePage() {
         </div>
 
         {isClosed ? (
-          <div className="mt-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-            <Lock className="h-4 w-4 shrink-0 text-amber-700" />
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-sun-300 bg-sun-50 px-3.5 py-2.5 text-xs text-sun-800">
+            <Lock className="h-4 w-4 shrink-0 text-sun-700" />
             <span>
-              <strong>Lớp đã đóng (BR-25):</strong> Chế độ chỉ xem, không thể
+              <strong>Lớp đã đóng:</strong> Chế độ chỉ xem, không thể
               chỉnh sửa hoặc công bố điểm mới.
             </span>
           </div>
@@ -416,24 +415,24 @@ export default function LecturerAssignmentGradePage() {
       </section>
 
       {/* Centralized Grading Table */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-brand-900/[0.08] bg-white shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         {board.rows.length === 0 ? (
           <div className="p-6">
             <EmptyState
               title="Lớp chưa có sinh viên ghi danh"
-              description="NV Giáo vụ cần ghi danh sinh viên vào lớp học phần trước khi chấm bài."
+              description="Giáo vụ cần ghi danh sinh viên vào lớp học phần trước khi chấm bài."
             />
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-xs">
-              <thead className="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <table className="min-w-full divide-y divide-brand-100 text-xs">
+              <thead className="bg-brand-50/50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Sinh viên</th>
                   <th className="px-4 py-3">Bài nộp</th>
                   <th className="px-4 py-3">Điểm (0–10) / Vắng</th>
                   <th className="px-4 py-3">Nhận xét</th>
-                  <th className="px-4 py-3">Công bố &amp; BR-23</th>
+                  <th className="px-4 py-3">Trạng thái công bố</th>
                   <th className="px-4 py-3 text-right">Thao tác</th>
                 </tr>
               </thead>
@@ -452,7 +451,7 @@ export default function LecturerAssignmentGradePage() {
                   );
 
                   return (
-                    <tr key={row.studentId} className="align-top hover:bg-slate-50/60">
+                    <tr key={row.studentId} className="align-top hover:bg-brand-50/30">
                       <td className="px-4 py-3">
                         <p className="font-bold text-slate-900">{row.fullName}</p>
                         <p className="font-mono text-[11px] text-slate-500">
@@ -479,7 +478,7 @@ export default function LecturerAssignmentGradePage() {
                             <button
                               type="button"
                               onClick={() => void handleDownloadFile(row)}
-                              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-ptit-red-700 hover:bg-ptit-red-50"
+                              className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-white px-2 py-1 text-[11px] font-semibold text-brand-700 hover:bg-brand-50"
                             >
                               <Download className="h-3 w-3" />
                               <span>Tải bài</span>
@@ -505,7 +504,7 @@ export default function LecturerAssignmentGradePage() {
                               })
                             }
                             placeholder="0 - 10"
-                            className="w-24 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs disabled:bg-slate-100"
+                            className="w-24 rounded-lg border border-brand-200 px-2.5 py-1.5 font-mono text-xs disabled:bg-slate-100"
                           />
                           <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-700">
                             <input
@@ -517,9 +516,9 @@ export default function LecturerAssignmentGradePage() {
                                   isAbsent: e.target.checked,
                                 })
                               }
-                              className="h-3.5 w-3.5 rounded border-slate-300 text-ptit-red-700"
+                              className="h-3.5 w-3.5 rounded border-brand-300 text-brand-600"
                             />
-                            <span>Vắng (Absent)</span>
+                            <span>Vắng mặt</span>
                           </label>
                         </div>
                       </td>
@@ -535,7 +534,7 @@ export default function LecturerAssignmentGradePage() {
                             })
                           }
                           placeholder="Nhận xét bài làm..."
-                          className="w-48 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs disabled:bg-slate-100"
+                          className="w-48 rounded-lg border border-brand-200 px-2.5 py-1.5 text-xs disabled:bg-slate-100"
                         />
                       </td>
 
@@ -551,7 +550,7 @@ export default function LecturerAssignmentGradePage() {
                               <strong
                                 className={
                                   requiresReasonNext
-                                    ? 'text-amber-700'
+                                    ? 'text-sun-800'
                                     : 'text-slate-900'
                                 }
                               >
@@ -562,14 +561,14 @@ export default function LecturerAssignmentGradePage() {
                           {requiresReasonNext ? (
                             <StatusBadge
                               tone="warning"
-                              label="Cần lý do (BR-23)"
+                              label="Cần lý do khi sửa"
                             />
                           ) : null}
                           {sub && sub.gradeHistory.length > 0 ? (
                             <button
                               type="button"
                               onClick={() => setHistoryRow(row)}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:underline"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 hover:underline"
                             >
                               <History className="h-3 w-3" />
                               <span>Lịch sử ({sub.gradeHistory.length})</span>
@@ -585,7 +584,7 @@ export default function LecturerAssignmentGradePage() {
                               type="button"
                               disabled={isRowSaving}
                               onClick={() => handleRowAction(row, false)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-brand-800 hover:bg-brand-50 disabled:opacity-50"
                             >
                               {isRowSaving ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -598,7 +597,7 @@ export default function LecturerAssignmentGradePage() {
                               type="button"
                               disabled={isRowSaving}
                               onClick={() => handleRowAction(row, true)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-ptit-red-700 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-ptit-red-800 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
                             >
                               <CheckCircle2 className="h-3 w-3" />
                               <span>Công bố điểm</span>
@@ -617,17 +616,17 @@ export default function LecturerAssignmentGradePage() {
         )}
       </section>
 
-      {/* BR-23 Mandatory Reason Modal */}
+      {/* Mandatory Reason Modal */}
       {pendingAction ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl border border-brand-200 bg-white p-6 shadow-xl">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun-100 text-sun-800">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Yêu cầu Lý do Sửa điểm (BR-23)
+                  Yêu cầu Lý do Sửa điểm
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
                   Điểm của sinh viên{' '}
@@ -636,8 +635,7 @@ export default function LecturerAssignmentGradePage() {
                   <strong>
                     {pendingAction.row.submission?.publishedEditCount ?? 0} lần
                   </strong>
-                  . Theo quy định BR-23, bạn bắt buộc nhập lý do sửa điểm để ghi
-                  nhật ký kiểm toán.
+                  . Vui lòng nhập lý do sửa điểm để lưu vào nhật ký hệ thống.
                 </p>
               </div>
             </div>
@@ -651,7 +649,7 @@ export default function LecturerAssignmentGradePage() {
                 value={editReason}
                 onChange={(e) => setEditReason(e.target.value)}
                 placeholder="VD: Phúc khảo bài làm, cộng điểm phần thiết kế ERD..."
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
               />
             </div>
 
@@ -659,14 +657,17 @@ export default function LecturerAssignmentGradePage() {
               <button
                 type="button"
                 onClick={() => setPendingAction(null)}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700"
               >
                 Hủy
               </button>
               <button
                 type="button"
-                disabled={!editReason.trim()}
                 onClick={() => {
+                  if (!editReason.trim()) {
+                    toast.error('Vui lòng nhập lý do chỉnh sửa điểm trước khi xác nhận.');
+                    return;
+                  }
                   const action = pendingAction;
                   setPendingAction(null);
                   void executeGrade(action.row, {
@@ -677,7 +678,7 @@ export default function LecturerAssignmentGradePage() {
                     reason: editReason.trim(),
                   });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>Xác nhận lưu điểm</span>

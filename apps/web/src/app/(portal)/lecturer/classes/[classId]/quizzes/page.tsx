@@ -13,7 +13,6 @@ import {
 import {
   ArrowLeft,
   Calendar,
-  CheckCircle2,
   ClipboardCheck,
   Clock,
   Copy,
@@ -128,7 +127,7 @@ export default function LecturerClassQuizzesPage() {
   const handlePublish = async (item: QuizListItemDto) => {
     if (
       !window.confirm(
-        `Xuất bản Quiz "${item.title}" để sinh viên có thể làm bài khi đến giờ mở đề?`,
+        `Xuất bản bài kiểm tra "${item.title}" để sinh viên có thể làm bài khi đến giờ mở đề?`,
       )
     ) {
       return;
@@ -176,15 +175,15 @@ export default function LecturerClassQuizzesPage() {
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
-          403 — Không có quyền truy cập
+          Không có quyền truy cập
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          Chỉ Giảng viên hoặc Admin mới được quản lý Quiz của lớp học phần (SCR-09).
+          Chỉ Giảng viên hoặc Quản trị viên mới được quản lý bài kiểm tra của lớp học phần.
         </p>
         <div className="mt-6">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-lg bg-ptit-red-700 px-4 py-2 text-sm font-semibold text-white"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay về Bảng điều khiển</span>
@@ -196,10 +195,10 @@ export default function LecturerClassQuizzesPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-12">
-        <Loader2 className="h-6 w-6 animate-spin text-ptit-red-700" />
+      <div className="flex items-center justify-center rounded-2xl border border-brand-900/[0.08] bg-white p-12">
+        <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
         <span className="ml-2 text-sm text-slate-600">
-          Đang tải danh sách Quiz lớp học...
+          Đang tải danh sách bài kiểm tra lớp học...
         </span>
       </div>
     );
@@ -208,12 +207,12 @@ export default function LecturerClassQuizzesPage() {
   if (errorMsg || !classInfo) {
     return (
       <EmptyState
-        title="Không tải được danh sách Quiz"
+        title="Không tải được danh sách bài kiểm tra"
         description={errorMsg ?? 'Không tìm thấy lớp học phần.'}
         action={
           <Link
             href="/lecturer/classes"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay lại Lớp giảng dạy</span>
@@ -228,29 +227,29 @@ export default function LecturerClassQuizzesPage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
         <Link
           href="/lecturer/classes"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-ptit-red-700 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Quay lại Lớp giảng dạy (SCR-08)</span>
+          <span>Quay lại Lớp giảng dạy</span>
         </Link>
 
         <div className="mt-3 flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-white">
+              <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
                 {classInfo.code}
               </span>
               <StatusBadge
                 tone={isClosed ? 'neutral' : 'success'}
                 withDot
-                label={isClosed ? 'Đã đóng (CLOSED)' : 'Đang mở (OPEN)'}
+                label={isClosed ? 'Đã đóng' : 'Đang mở'}
               />
             </div>
             <h2 className="mt-2 text-xl font-bold text-slate-900">
-              Quản lý Quiz — {classInfo.name}
+              Quản lý Bài kiểm tra — {classInfo.name}
             </h2>
             <p className="text-xs text-slate-600">
               Khóa học: <strong>{classInfo.courseTitle}</strong> ·{' '}
@@ -262,7 +261,7 @@ export default function LecturerClassQuizzesPage() {
             <button
               type="button"
               onClick={() => void fetchAll()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-50"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Làm mới</span>
@@ -271,21 +270,21 @@ export default function LecturerClassQuizzesPage() {
               <button
                 type="button"
                 onClick={handleOpenCreate}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-ptit-red-800"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-700"
               >
                 <Plus className="h-4 w-4" />
-                <span>Tạo Quiz mới</span>
+                <span>Tạo bài kiểm tra mới</span>
               </button>
             ) : null}
           </div>
         </div>
 
         {isClosed ? (
-          <div className="mt-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-            <Lock className="h-4 w-4 shrink-0 text-amber-700" />
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-sun-300 bg-sun-50 px-3.5 py-2.5 text-xs text-sun-800">
+            <Lock className="h-4 w-4 shrink-0 text-sun-700" />
             <span>
-              <strong>Lớp đã đóng (BR-25):</strong> Chế độ chỉ xem, không thể tạo mới,
-              chỉnh sửa hoặc xuất bản Quiz.
+              <strong>Lớp đã đóng:</strong> Chế độ chỉ xem, không thể tạo mới,
+              chỉnh sửa hoặc xuất bản bài kiểm tra.
             </span>
           </div>
         ) : null}
@@ -294,18 +293,18 @@ export default function LecturerClassQuizzesPage() {
       {/* Quiz List */}
       {quizzes.length === 0 ? (
         <EmptyState
-          title="Chưa có bài kiểm tra Quiz nào"
-          description="Nhấn 'Tạo Quiz mới' để soạn thảo câu hỏi trực tiếp hoặc Import hàng loạt từ tệp CSV."
+          title="Chưa có bài kiểm tra nào"
+          description="Nhấn 'Tạo bài kiểm tra mới' để soạn câu hỏi trực tiếp hoặc nhập hàng loạt từ tệp CSV."
           icon={<ClipboardCheck className="h-6 w-6" />}
           action={
             !isClosed ? (
               <button
                 type="button"
                 onClick={handleOpenCreate}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white"
               >
                 <Plus className="h-4 w-4" />
-                <span>Tạo Quiz đầu tiên</span>
+                <span>Tạo bài kiểm tra đầu tiên</span>
               </button>
             ) : undefined
           }
@@ -318,22 +317,22 @@ export default function LecturerClassQuizzesPage() {
             return (
               <article
                 key={q.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-ptit-red-200"
+                className="flex flex-col justify-between rounded-2xl border border-brand-900/[0.08] bg-white p-5 shadow-[0_2px_10px_rgba(17,74,34,0.03)] transition hover:border-brand-300"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <StatusBadge tone="info" label={q.chapterTitle} />
+                    <StatusBadge tone="brand" label={q.chapterTitle} />
                     <div className="flex items-center gap-1.5">
                       {hasAttempts ? (
                         <StatusBadge
                           tone="warning"
-                          label={`${q.attemptCountTotal} lượt làm (BR-12)`}
+                          label={`${q.attemptCountTotal} lượt đã làm`}
                         />
                       ) : null}
                       <StatusBadge
                         tone={isDraft ? 'neutral' : 'success'}
                         withDot
-                        label={isDraft ? 'Bản nháp (DRAFT)' : 'Đã xuất bản'}
+                        label={isDraft ? 'Bản nháp' : 'Đã xuất bản'}
                       />
                     </div>
                   </div>
@@ -347,15 +346,15 @@ export default function LecturerClassQuizzesPage() {
                     </p>
                   ) : null}
 
-                  <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600">
+                  <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-brand-100 bg-brand-50/40 p-3 text-xs text-slate-600">
                     <p className="flex items-center gap-1.5">
-                      <ClipboardCheck className="h-3.5 w-3.5 text-ptit-red-700" />
+                      <ClipboardCheck className="h-3.5 w-3.5 text-brand-600" />
                       <span>
                         <strong>{q.questionCount}</strong> câu hỏi
                       </span>
                     </p>
                     <p className="flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-ptit-red-700" />
+                      <Clock className="h-3.5 w-3.5 text-brand-600" />
                       <span>
                         <strong>{q.durationMin}</strong> phút ·{' '}
                         {q.maxAttempts === null
@@ -373,20 +372,20 @@ export default function LecturerClassQuizzesPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-brand-100 pt-3">
                   <Link
                     href={`/lecturer/classes/${classId}/quizzes/${q.id}/preview`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-xl border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-50"
                   >
-                    <Eye className="h-3.5 w-3.5 text-ptit-red-700" />
-                    <span>Xem trước (SCR-10)</span>
+                    <Eye className="h-3.5 w-3.5 text-brand-600" />
+                    <span>Xem trước</span>
                   </Link>
 
                   {!isClosed && isDraft ? (
                     <button
                       type="button"
                       onClick={() => void handlePublish(q)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                      className="inline-flex items-center gap-1 rounded-xl bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
                     >
                       <Send className="h-3.5 w-3.5" />
                       <span>Xuất bản</span>
@@ -398,10 +397,10 @@ export default function LecturerClassQuizzesPage() {
                       type="button"
                       disabled={loadingQuizDetail}
                       onClick={() => void handleOpenEdit(q)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-ptit-red-200 bg-ptit-red-50/60 px-2.5 py-1.5 text-xs font-semibold text-ptit-red-800 hover:bg-ptit-red-100 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-xl border border-brand-200 bg-brand-50/70 px-2.5 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-50"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
-                      <span>{hasAttempts ? 'Sửa đáp án (BR-12)' : 'Chỉnh sửa'}</span>
+                      <span>{hasAttempts ? 'Sửa đáp án' : 'Chỉnh sửa'}</span>
                     </button>
                   ) : null}
 
@@ -409,7 +408,7 @@ export default function LecturerClassQuizzesPage() {
                     <button
                       type="button"
                       onClick={() => setDupTarget(q)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >
                       <Copy className="h-3.5 w-3.5" />
                       <span>Nhân bản</span>
@@ -420,7 +419,7 @@ export default function LecturerClassQuizzesPage() {
                     <button
                       type="button"
                       onClick={() => setGrantTarget(q)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-semibold text-sky-800 hover:bg-sky-100"
+                      className="inline-flex items-center gap-1 rounded-xl border border-sun-300 bg-sun-50 px-2.5 py-1.5 text-xs font-semibold text-sun-800 hover:bg-sun-100"
                     >
                       <UserPlus className="h-3.5 w-3.5" />
                       <span>Cấp thêm lượt</span>
@@ -431,7 +430,7 @@ export default function LecturerClassQuizzesPage() {
                     <button
                       type="button"
                       onClick={() => void handleDelete(q)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                      className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span>Xóa</span>

@@ -141,7 +141,7 @@ function createEmptyQuestion(): QuizQuestionInputDto {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 1. Create / Edit Quiz Modal (SCR-09 + CSV Import + BR-12 Key-Edit Mode)    */
+/* 1. Create / Edit Quiz Modal + CSV Import + Key-Edit Mode                   */
 /* -------------------------------------------------------------------------- */
 
 interface QuizFormModalProps {
@@ -353,7 +353,9 @@ export function QuizFormModal({
       return;
     }
     if (closeDate.getTime() <= openDate.getTime()) {
-      setErrorMsg('Thời gian đóng đề (closeAt) phải sau thời gian mở đề (openAt).');
+      const msg = 'Thời gian đóng đề phải sau thời gian mở đề.';
+      setErrorMsg(msg);
+      toast.error(msg);
       return;
     }
 
@@ -373,9 +375,9 @@ export function QuizFormModal({
       parsedMaxAttempts !== null &&
       parsedMaxAttempts < editingQuiz.maxAttempts
     ) {
-      setErrorMsg(
-        `Không thể giảm số lượt làm bài tối đa xuống thấp hơn ${editingQuiz.maxAttempts} khi đã có sinh viên làm bài.`,
-      );
+      const msg = `Không thể giảm số lượt làm bài tối đa xuống thấp hơn ${editingQuiz.maxAttempts} khi đã có sinh viên làm bài.`;
+      setErrorMsg(msg);
+      toast.error(msg);
       return;
     }
 
@@ -405,9 +407,9 @@ export function QuizFormModal({
     }
 
     if (isKeyEditMode && !reason.trim()) {
-      setErrorMsg(
-        'Bài kiểm tra đã có lượt làm bài (BR-12). Vui lòng nhập lý do cập nhật đáp án/cấu hình.',
-      );
+      const msg = 'Bài kiểm tra đã có lượt làm bài. Vui lòng nhập lý do cập nhật đáp án hoặc cấu hình.';
+      setErrorMsg(msg);
+      toast.error(msg);
       return;
     }
 
@@ -456,8 +458,8 @@ export function QuizFormModal({
         });
         toast.success(
           isKeyEditMode
-            ? `Đã cập nhật đáp án Quiz "${saved.title}" (BR-12) và chấm lại điểm.`
-            : `Đã cập nhật Quiz "${saved.title}".`,
+            ? `Đã cập nhật đáp án bài kiểm tra "${saved.title}" và chấm lại điểm.`
+            : `Đã cập nhật bài kiểm tra "${saved.title}".`,
         );
       } else {
         saved = await provider.quizzes.create({
@@ -498,10 +500,10 @@ export function QuizFormModal({
           <div>
             <h3 className="text-base font-bold text-slate-900">
               {isKeyEditMode
-                ? 'Cập nhật Đáp án Quiz (Chế độ BR-12)'
+                ? 'Cập nhật Đáp án Bài kiểm tra'
                 : editingQuiz
-                  ? 'Chỉnh sửa Bài kiểm tra Quiz'
-                  : 'Tạo Bài kiểm tra Quiz mới (SCR-09)'}
+                  ? 'Chỉnh sửa Bài kiểm tra'
+                  : 'Tạo Bài kiểm tra mới'}
             </h3>
             <p className="text-xs text-slate-500">
               {isKeyEditMode
@@ -524,17 +526,16 @@ export function QuizFormModal({
           className="flex-1 space-y-5 overflow-y-auto p-5"
         >
           {isKeyEditMode ? (
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-sun-300 bg-sun-50 p-3.5 text-xs text-sun-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-sun-700" />
               <div>
                 <p className="font-bold">
-                  Chế độ sửa đáp án sau khi đã có sinh viên làm bài (BR-12)
+                  Chế độ sửa đáp án sau khi đã có sinh viên làm bài
                 </p>
                 <p className="mt-0.5">
                   Không thể thêm/xóa câu hỏi hoặc thay đổi nội dung câu hỏi/lựa chọn.
-                  Bạn có thể thay đổi radio đáp án đúng, chỉnh giải thích, gia hạn{' '}
-                  <code>closeAt</code> hoặc tăng số lượt làm bài. Bắt buộc nhập{' '}
-                  <strong>Lý do chỉnh sửa</strong> để lưu nhật ký kiểm toán.
+                  Bạn có thể thay đổi đáp án đúng, chỉnh giải thích, gia hạn thời gian đóng đề
+                  hoặc tăng số lượt làm bài kèm lý do chỉnh sửa.
                 </p>
               </div>
             </div>
@@ -554,7 +555,7 @@ export function QuizFormModal({
           <div className="grid gap-3.5 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Chương áp dụng Video Gate *
+                Chương áp dụng điều kiện xem video *
               </label>
               <select
                 value={chapterId}
@@ -615,7 +616,7 @@ export function QuizFormModal({
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Chính sách hiển thị đáp án (SCR-12)
+                Chính sách hiển thị đáp án
               </label>
               <select
                 value={showAnswersPolicy}
@@ -624,40 +625,40 @@ export function QuizFormModal({
                     e.target.value as 'AFTER_CLOSE' | 'AFTER_SUBMIT' | 'NEVER',
                   )
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm"
               >
                 <option value="AFTER_SUBMIT">
-                  Ngay sau khi nộp bài (AFTER_SUBMIT)
+                  Ngay sau khi nộp bài
                 </option>
                 <option value="AFTER_CLOSE">
-                  Sau khi đóng đề (AFTER_CLOSE)
+                  Sau khi đóng đề
                 </option>
-                <option value="NEVER">Không hiển thị đáp án (NEVER)</option>
+                <option value="NEVER">Không hiển thị đáp án</option>
               </select>
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Mở đề (openAt) *
+                Thời điểm mở đề *
               </label>
               <input
                 type="datetime-local"
                 value={openAt}
                 disabled={isKeyEditMode}
                 onChange={(e) => setOpenAt(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm disabled:bg-slate-100"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Đóng đề (closeAt) *
+                Thời điểm đóng đề *
               </label>
               <input
                 type="datetime-local"
                 value={closeAt}
                 onChange={(e) => setCloseAt(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm"
               />
             </div>
 
@@ -673,14 +674,14 @@ export function QuizFormModal({
                   disabled={unlimitedAttempts}
                   value={maxAttempts}
                   onChange={(e) => setMaxAttempts(e.target.value)}
-                  className="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                  className="w-28 rounded-xl border border-brand-200 px-3 py-2 text-sm disabled:bg-slate-100"
                 />
                 <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
                   <input
                     type="checkbox"
                     checked={unlimitedAttempts}
                     onChange={(e) => setUnlimitedAttempts(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-ptit-red-700"
+                    className="h-4 w-4 rounded border-brand-300 text-brand-600"
                   />
                   <span>Không giới hạn</span>
                 </label>
@@ -694,7 +695,7 @@ export function QuizFormModal({
                   checked={shuffleQuestions}
                   disabled={isKeyEditMode}
                   onChange={(e) => setShuffleQuestions(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-ptit-red-700"
+                  className="h-4 w-4 rounded border-brand-300 text-brand-600"
                 />
                 <span>Xáo trộn câu hỏi</span>
               </label>
@@ -704,7 +705,7 @@ export function QuizFormModal({
                   checked={shuffleOptions}
                   disabled={isKeyEditMode}
                   onChange={(e) => setShuffleOptions(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-ptit-red-700"
+                  className="h-4 w-4 rounded border-brand-300 text-brand-600"
                 />
                 <span>Xáo trộn đáp án</span>
               </label>
@@ -713,22 +714,22 @@ export function QuizFormModal({
 
           {isKeyEditMode ? (
             <div>
-              <label className="mb-1 block text-xs font-bold text-amber-900">
-                Lý do chỉnh sửa đáp án / gia hạn (Bắt buộc — BR-12) *
+              <label className="mb-1 block text-xs font-bold text-sun-800">
+                Lý do chỉnh sửa đáp án / gia hạn (Bắt buộc) *
               </label>
               <textarea
                 rows={2}
                 required
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="VD: Sửa đáp án câu 3 từ B sang C do nhầm key ban đầu..."
-                className="w-full rounded-lg border border-amber-300 bg-amber-50/40 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                placeholder="VD: Sửa đáp án câu 3 từ B sang C..."
+                className="w-full rounded-xl border border-sun-300 bg-sun-50/40 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
               />
             </div>
           ) : null}
 
           {/* Question Builder & CSV Import Toolbar */}
-          <div className="border-t border-slate-200 pt-4">
+          <div className="border-t border-brand-100 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 className="text-sm font-bold text-slate-900">
@@ -743,9 +744,9 @@ export function QuizFormModal({
                   <button
                     type="button"
                     onClick={() => setShowCsvPanel((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-50"
                   >
-                    <FileSpreadsheet className="h-3.5 w-3.5 text-ptit-red-700" />
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-brand-600" />
                     <span>Nhập câu hỏi CSV</span>
                   </button>
                   <button
@@ -899,9 +900,9 @@ export function QuizFormModal({
                         }
                         className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm disabled:bg-slate-100"
                       >
-                        <option value="EASY">Dễ (EASY)</option>
-                        <option value="MEDIUM">Trung bình (MEDIUM)</option>
-                        <option value="HARD">Khó (HARD)</option>
+                        <option value="EASY">Dễ</option>
+                        <option value="MEDIUM">Trung bình</option>
+                        <option value="HARD">Khó</option>
                       </select>
                     </div>
                   </div>
@@ -924,7 +925,7 @@ export function QuizFormModal({
                               ],
                             }))
                           }
-                          className="text-[11px] font-semibold text-ptit-red-700 hover:underline"
+                          className="text-[11px] font-semibold text-brand-700 hover:underline"
                         >
                           + Thêm lựa chọn
                         </button>
@@ -1023,15 +1024,15 @@ export function QuizFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-ptit-red-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               <span>
                 {isKeyEditMode
-                  ? 'Lưu đáp án & Chấm lại (BR-12)'
+                  ? 'Lưu đáp án & Chấm lại'
                   : editingQuiz
                     ? 'Lưu thay đổi'
-                    : 'Tạo Quiz (Bản nháp)'}
+                    : 'Tạo bài kiểm tra (Bản nháp)'}
               </span>
             </button>
           </div>
@@ -1147,8 +1148,8 @@ export function DuplicateQuizModal({
       <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Copy className="h-4 w-4 text-ptit-red-700" />
-            <span>Nhân bản Bài kiểm tra Quiz</span>
+            <Copy className="h-4 w-4 text-brand-600" />
+            <span>Nhân bản Bài kiểm tra</span>
           </h3>
           <button
             type="button"
@@ -1218,7 +1219,7 @@ export function DuplicateQuizModal({
             <button
               type="submit"
               disabled={saving || !targetChapterId}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               <span>Xác nhận nhân bản</span>
@@ -1302,7 +1303,7 @@ export function GrantExtraAttemptModal({
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <UserPlus className="h-4 w-4 text-ptit-red-700" />
+            <UserPlus className="h-4 w-4 text-brand-600" />
             <span>Cấp thêm lượt làm bài</span>
           </h3>
           <button
@@ -1366,7 +1367,7 @@ export function GrantExtraAttemptModal({
             <button
               type="submit"
               disabled={saving || !studentId}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ptit-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-ptit-red-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               <span>Cấp thêm lượt</span>
