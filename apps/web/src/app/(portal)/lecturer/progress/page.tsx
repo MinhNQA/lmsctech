@@ -6,6 +6,7 @@ import {
   ClassWithDetailsDto,
   LecturerStudentProgressDetailDto,
   ScoreDistributionBucketDto,
+  SubmissionStatus,
   UserRole,
 } from '@lms/shared';
 import {
@@ -43,6 +44,22 @@ const DEFAULT_DISTRIBUTION_BUCKETS: readonly { label: string; min: number; max: 
   { label: '7–8.5', min: 7, max: 8.5 },
   { label: '8.5–10', min: 8.5, max: 10 },
 ];
+
+function isStudentCompleted(student: LecturerStudentProgressDetailDto): boolean {
+  const allChaptersUnlocked =
+    student.totalChapters === 0 ||
+    student.chaptersUnlocked >= student.totalChapters;
+  const allQuizzesDone = student.quizScores.every((q) => q.bestScore !== null);
+  const allAssignmentsDone = student.assignmentScores.every(
+    (a) => !a.isAbsent && a.status !== SubmissionStatus.CHUA_NOP,
+  );
+  return (
+    student.pendingCount === 0 &&
+    allChaptersUnlocked &&
+    allQuizzesDone &&
+    allAssignmentsDone
+  );
+}
 
 export default function LecturerProgressPage() {
   const { provider, currentUser } = useDataProvider();
@@ -153,13 +170,14 @@ export default function LecturerProgressPage() {
     const list = monitor?.students ?? [];
     const q = search.trim().toLowerCase();
     const filtered = list.filter((student) => {
-      if (filterMode === 'HAS_PENDING' && student.pendingCount === 0) {
+      const completed = isStudentCompleted(student);
+      if (filterMode === 'HAS_PENDING' && completed) {
         return false;
       }
       if (filterMode === 'LOW_VIDEO' && student.overallVideoPercent >= 80) {
         return false;
       }
-      if (filterMode === 'COMPLETED' && student.pendingCount > 0) {
+      if (filterMode === 'COMPLETED' && !completed) {
         return false;
       }
       if (!q) {
@@ -185,7 +203,9 @@ export default function LecturerProgressPage() {
           cmp = a.overallVideoPercent - b.overallVideoPercent;
           break;
         case 'pendingCount':
-          cmp = a.pendingCount - b.pendingCount;
+          cmp =
+            Number(isStudentCompleted(a)) - Number(isStudentCompleted(b)) ||
+            a.pendingCount - b.pendingCount;
           break;
         case 'provisionalAverage': {
           const sa = a.provisionalAverage ?? -1;
@@ -198,8 +218,8 @@ export default function LecturerProgressPage() {
     });
   }, [filterMode, monitor?.students, search, sortAsc, sortField]);
 
-  const pendingStudentCount = useMemo(
-    () => (monitor?.students ?? []).filter((s) => s.pendingCount > 0).length,
+  const incompleteStudentCount = useMemo(
+    () => (monitor?.students ?? []).filter((s) => !isStudentCompleted(s)).length,
     [monitor?.students],
   );
 
@@ -377,14 +397,14 @@ export default function LecturerProgressPage() {
 
             <div className="rounded-2xl border border-sun-200 bg-sun-50/70 p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-sun-800">SV còn đầu việc chờ</span>
+                <span className="text-xs font-medium text-sun-800">SV chưa hoàn thành</span>
                 <AlertCircle className="h-4 w-4 text-sun-500" />
               </div>
               <p className="mt-2 text-2xl font-bold text-sun-800">
-                {pendingStudentCount}
+                {incompleteStudentCount}
               </p>
               <p className="mt-1 text-xs text-sun-700">
-                Sinh viên chưa hoàn tất bài đánh giá
+                Sinh viên chưa hoàn thành video, bài kiểm tra hoặc bài tập
               </p>
             </div>
           </section>
@@ -460,7 +480,7 @@ export default function LecturerProgressPage() {
                     <option value="fullName">Sắp xếp: Họ tên</option>
                     <option value="overallVideoPercent">Sắp xếp: % Video</option>
                     <option value="provisionalAverage">Sắp xếp: Điểm TB</option>
-                    <option value="pendingCount">Sắp xếp: Đầu việc chờ</option>
+                    <option value="pendingCount">Sắp xếp: Trạng thái</option>
                   </select>
 
                   <button
@@ -492,9 +512,9 @@ export default function LecturerProgressPage() {
                   className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
                 >
                   <option value="ALL">Tất cả sinh viên</option>
-                  <option value="HAS_PENDING">Còn đầu việc chờ (&gt;0)</option>
+                  <option value="HAS_PENDING">Chưa hoàn thành</option>
                   <option value="LOW_VIDEO">Tiến độ Video &lt; 80%</option>
-                  <option value="COMPLETED">Đã xong hết đầu việc</option>
+                  <option value="COMPLETED">Đã hoàn thành</option>
                 </select>
               </div>
             </div>
@@ -515,13 +535,15 @@ export default function LecturerProgressPage() {
                       <th className="px-4 py-3">Họ và tên</th>
                       <th className="px-4 py-3">Video (%)</th>
                       <th className="px-4 py-3">Mở khóa bài kiểm tra</th>
-                      <th className="px-4 py-3">Chưa hoàn thành</th>
+                      <th className="px-4 py-3">Trạng thái</th>
                       <th className="px-4 py-3 text-right">TB tạm tính</th>
                       <th className="px-4 py-3 text-right">Chi tiết</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
-                    {filteredStudents.map((student) => (
+                    {filteredStudents.map((student) => {
+                      const completed = isStudentCompleted(student);
+                      return (
                       <tr
                         key={student.studentId}
                         onClick={() => setSelectedStudent(student)}
@@ -558,12 +580,9 @@ export default function LecturerProgressPage() {
                         </td>
                         <td className="px-4 py-3">
                           <StatusBadge
-                            tone={student.pendingCount > 0 ? 'warning' : 'success'}
-                            label={
-                              student.pendingCount > 0
-                                ? `${student.pendingCount} đầu việc`
-                                : 'Hoàn tất'
-                            }
+                            tone={completed ? 'success' : 'sun'}
+                            withDot
+                            label={completed ? 'Đã hoàn thành' : 'Chưa hoàn thành'}
                           />
                         </td>
                         <td className="px-4 py-3 text-right font-mono font-bold text-slate-900">
@@ -585,7 +604,8 @@ export default function LecturerProgressPage() {
                           </button>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

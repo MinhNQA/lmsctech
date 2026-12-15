@@ -455,7 +455,7 @@ export default function StudentQuizAttemptPage() {
   return (
     <div className="space-y-5">
       {/* Top Exam Status Bar */}
-      <section className="sticky top-16 z-10 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-sm">
+      <section className="sticky top-0 z-10 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-sm">
         <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -634,7 +634,7 @@ export default function StudentQuizAttemptPage() {
 
         {/* Question Navigator Grid */}
         <aside className="w-full shrink-0 lg:w-72">
-          <div className="sticky top-36 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
+          <div className="sticky top-24 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Danh sách câu hỏi ({answeredCount}/{totalQuestions})
             </h3>
