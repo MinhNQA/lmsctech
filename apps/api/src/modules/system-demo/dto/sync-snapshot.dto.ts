@@ -2,6 +2,7 @@ import type {
   AssignmentEntity,
   AuditLogEntity,
   ClassEntity,
+  ClassPostEntity,
   CourseEntity,
   DemoSnapshotCollections,
   DemoSnapshotPayload,
@@ -17,6 +18,7 @@ import {
   IsArray,
   IsNumber,
   IsObject,
+  IsOptional,
   IsString,
   ValidateNested,
 } from 'class-validator';
@@ -48,6 +50,10 @@ export class DemoSnapshotCollectionsDto implements DemoSnapshotCollections {
 
   @IsArray({ message: 'submissions phải là mảng.' })
   submissions!: SubmissionEntity[];
+
+  @IsOptional()
+  @IsArray({ message: 'class_posts phải là mảng.' })
+  class_posts?: ClassPostEntity[];
 
   @IsArray({ message: 'audit_logs phải là mảng.' })
   audit_logs!: AuditLogEntity[];

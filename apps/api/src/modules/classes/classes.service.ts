@@ -23,6 +23,9 @@ import {
   MAX_CLASS_SUPPLEMENT_BYTES,
   type MaterialItem,
   type PublicUser,
+  type QuizAttemptEntity,
+  type QuizEntity,
+  QuizStatus,
   type UpdateClassRequestDto,
   type UserEntity,
   UserRole,
@@ -33,8 +36,12 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { resolveUploadRoot } from '../../common/storage/upload-dir.util';
+import {
+  collectCourseVideos,
+  computeClassCompletion,
+  extractYearFromTermCode,
+} from '../../common/utils/completion.util';
 import { validateSupplementFile } from '../../common/utils/file-validation.util';
-import { computeChapterWatchSummary } from '../../common/utils/video-intervals.util';
 import { PersistenceRouterService } from '../../database/persistence-router.service';
 
 @Injectable()
@@ -122,35 +129,21 @@ export class ClassesService {
   private computeStudentProgressPercent(
     course: CourseEntity | undefined,
     studentClassProgress: readonly VideoProgressEntity[],
+    publishedClassQuizzes: readonly QuizEntity[],
+    studentClassAttempts: readonly QuizAttemptEntity[],
   ): number {
-    const chapters = course?.chapters ?? [];
-    if (chapters.length === 0) {
+    const videos = collectCourseVideos(course);
+    if (videos.length === 0 && publishedClassQuizzes.length === 0) {
       return 0;
     }
 
-    let totalDurationSec = 0;
-    let totalWatchedSec = 0;
-
-    for (const chapter of chapters) {
-      const chapterVideos = (chapter.lessons ?? []).flatMap(
-        (lesson) => lesson.videos ?? [],
-      );
-      const summary = computeChapterWatchSummary(
-        chapterVideos,
-        studentClassProgress,
-      );
-      totalDurationSec += summary.totalDurationSec;
-      totalWatchedSec += summary.totalWatchedSec;
-    }
-
-    if (totalDurationSec <= 0) {
-      return 0;
-    }
-
-    return Math.min(
-      100,
-      Math.round((totalWatchedSec / totalDurationSec) * 10000) / 100,
+    const summary = computeClassCompletion(
+      videos,
+      studentClassProgress,
+      publishedClassQuizzes,
+      studentClassAttempts,
     );
+    return summary.completionPercent;
   }
 
   private buildClassWithDetails(
@@ -162,6 +155,7 @@ export class ClassesService {
   ): ClassWithDetailsDto {
     return {
       ...cls,
+      year: extractYearFromTermCode(cls.termCode, cls.year),
       courseTitle: course?.title ?? '',
       courseCode: course?.code ?? '',
       lecturerName: lecturer?.fullName ?? '',
@@ -182,12 +176,22 @@ export class ClassesService {
 
     let studentProgressPercent: number | undefined;
     if (user?.role === UserRole.STUDENT) {
-      const progressList = await this.persistence.videoProgress.findMany(
-        (p) => p.classId === cls.id && p.studentId === user.id,
-      );
+      const [progressList, publishedQuizzes, quizAttempts] = await Promise.all([
+        this.persistence.videoProgress.findMany(
+          (p) => p.classId === cls.id && p.studentId === user.id,
+        ),
+        this.persistence.quizzes.findMany(
+          (q) => q.classId === cls.id && q.status === QuizStatus.PUBLISHED,
+        ),
+        this.persistence.quizAttempts.findMany(
+          (a) => a.classId === cls.id && a.studentId === user.id,
+        ),
+      ]);
       studentProgressPercent = this.computeStudentProgressPercent(
         course ?? undefined,
         progressList,
+        publishedQuizzes,
+        quizAttempts,
       );
     }
 
@@ -232,6 +236,7 @@ export class ClassesService {
     search?: string,
     termCode?: string,
     status?: ClassStatus,
+    year?: number,
   ): Promise<ClassWithDetailsDto[]> {
     const [allClasses, allCourses, allUsers, allEnrollments] = await Promise.all([
       this.persistence.classes.findAll(),
@@ -256,14 +261,36 @@ export class ClassesService {
     }
 
     const studentProgressByClass = new Map<string, VideoProgressEntity[]>();
+    const publishedQuizzesByClass = new Map<string, QuizEntity[]>();
+    const studentAttemptsByClass = new Map<string, QuizAttemptEntity[]>();
     if (user.role === UserRole.STUDENT) {
-      const studentProgress = await this.persistence.videoProgress.findMany(
-        (p) => p.studentId === user.id,
-      );
+      const [studentProgress, publishedQuizzes, studentAttempts] =
+        await Promise.all([
+          this.persistence.videoProgress.findMany(
+            (p) => p.studentId === user.id,
+          ),
+          this.persistence.quizzes.findMany(
+            (q) => q.status === QuizStatus.PUBLISHED,
+          ),
+          this.persistence.quizAttempts.findMany(
+            (a) => a.studentId === user.id,
+          ),
+        ]);
+
       for (const entry of studentProgress) {
         const list = studentProgressByClass.get(entry.classId) ?? [];
         list.push(entry);
         studentProgressByClass.set(entry.classId, list);
+      }
+      for (const quiz of publishedQuizzes) {
+        const list = publishedQuizzesByClass.get(quiz.classId) ?? [];
+        list.push(quiz);
+        publishedQuizzesByClass.set(quiz.classId, list);
+      }
+      for (const attempt of studentAttempts) {
+        const list = studentAttemptsByClass.get(attempt.classId) ?? [];
+        list.push(attempt);
+        studentAttemptsByClass.set(attempt.classId, list);
       }
     }
 
@@ -287,6 +314,10 @@ export class ClassesService {
         return false;
       }
 
+      const resolvedYear = extractYearFromTermCode(cls.termCode, cls.year);
+      if (year !== undefined && Number.isInteger(year) && resolvedYear !== year) {
+        return false;
+      }
       if (normalizedTerm && cls.termCode.toLowerCase() !== normalizedTerm) {
         return false;
       }
@@ -300,6 +331,7 @@ export class ClassesService {
           cls.code,
           cls.name,
           cls.termCode,
+          String(resolvedYear),
           course?.code ?? '',
           course?.title ?? '',
           lecturer?.fullName ?? '',
@@ -332,6 +364,8 @@ export class ClassesService {
           ? this.computeStudentProgressPercent(
               course,
               studentProgressByClass.get(cls.id) ?? [],
+              publishedQuizzesByClass.get(cls.id) ?? [],
+              studentAttemptsByClass.get(cls.id) ?? [],
             )
           : undefined;
 
@@ -343,6 +377,40 @@ export class ClassesService {
         studentProgressPercent,
       );
     });
+  }
+
+  async listAvailableYears(user: PublicUser): Promise<number[]> {
+    const [allClasses, studentEnrollments] = await Promise.all([
+      this.persistence.classes.findAll(),
+      user.role === UserRole.STUDENT
+        ? this.persistence.enrollments.findMany((e) => e.studentId === user.id)
+        : Promise.resolve([]),
+    ]);
+
+    const enrolledClassIds = new Set(studentEnrollments.map((e) => e.classId));
+    const years = new Set<number>();
+
+    for (const cls of allClasses) {
+      if (user.role === UserRole.STUDENT) {
+        if (!enrolledClassIds.has(cls.id)) {
+          continue;
+        }
+      } else if (user.role === UserRole.LECTURER) {
+        if (cls.lecturerId !== user.id) {
+          continue;
+        }
+      } else if (
+        user.role !== UserRole.ACADEMIC_STAFF &&
+        user.role !== UserRole.CONTENT_MANAGER &&
+        user.role !== UserRole.ADMIN
+      ) {
+        continue;
+      }
+
+      years.add(extractYearFromTermCode(cls.termCode, cls.year));
+    }
+
+    return Array.from(years).sort((a, b) => b - a);
   }
 
   async getById(id: string, user: PublicUser): Promise<ClassWithDetailsDto> {
@@ -408,6 +476,7 @@ export class ClassesService {
     const lecturer = await this.validateActiveLecturer(lecturerId);
 
     const now = new Date().toISOString();
+    const year = extractYearFromTermCode(termCode, dto.year);
     const entity: ClassEntity = {
       id: `cls-${randomUUID()}`,
       code,
@@ -415,6 +484,7 @@ export class ClassesService {
       courseId: course.id,
       subjectCode: course.subjectCode,
       termCode,
+      year,
       lecturerId: lecturer.id,
       maxStudents: dto.maxStudents,
       ...(dto.schedule !== undefined ? { schedule: dto.schedule.trim() } : {}),
@@ -453,6 +523,26 @@ export class ClassesService {
         });
       }
       patch.name = trimmedName;
+    }
+
+    let nextTermCode = existing.termCode;
+    if (dto.termCode !== undefined) {
+      const trimmedTerm = dto.termCode.trim();
+      if (!trimmedTerm) {
+        throw new BadRequestException({
+          code: 'INVALID_TERM_CODE',
+          message: 'Học kỳ không được để trống.',
+        });
+      }
+      nextTermCode = trimmedTerm;
+      patch.termCode = trimmedTerm;
+    }
+
+    if (dto.year !== undefined || dto.termCode !== undefined) {
+      patch.year = extractYearFromTermCode(
+        nextTermCode,
+        dto.year !== undefined ? dto.year : undefined,
+      );
     }
 
     if (dto.lecturerId !== undefined) {

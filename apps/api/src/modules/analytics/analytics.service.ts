@@ -5,41 +5,48 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
-  type AssignmentEntity,
-  AttemptStatus,
   AuditAction,
   type ChapterEntity,
   type ChapterProgressSummaryDto,
   type ClassClosurePreviewDto,
   type ClassEntity,
   type ClassMonitorResponseDto,
+  type ClassPostEntity,
+  ClassPostType,
   ClassStatus,
   type ClassWithDetailsDto,
   type ClosureBlockerDto,
+  type CompletionDistributionBucketDto,
   type CourseEntity,
   type EnrollmentEntity,
   type GradebookColumnDto,
+  type GradebookQuizResultCell,
   type GradebookRowDto,
   type LecturerStudentProgressDetailDto,
   type PublicUser,
   type QuizAttemptEntity,
   type QuizEntity,
   QuizStatus,
-  type ScoreDistributionBucketDto,
-  type StudentAssignmentScoreItemDto,
+  type StudentContinueLessonDto,
   type StudentCourseDashboardItemDto,
   type StudentDashboardResponseDto,
   type StudentPendingItemDto,
   type StudentQuizScoreItemDto,
-  type SubmissionEntity,
-  SubmissionStatus,
+  type StudentUpcomingForumTaskDto,
   type UserEntity,
   UserRole,
-  type VideoItem,
+  VIDEO_GATE_THRESHOLD_PERCENT,
   type VideoProgressDetailDto,
   type VideoProgressEntity,
 } from '@lms/shared';
 import * as ExcelJS from 'exceljs';
+import {
+  collectCourseVideos,
+  computeClassCompletion,
+  computeQuizBestScoreFromAttempts,
+  extractYearFromTermCode,
+  isQuizPassed,
+} from '../../common/utils/completion.util';
 import {
   computeChapterWatchSummary,
   mergeWatchedIntervals,
@@ -47,15 +54,18 @@ import {
 import { PersistenceRouterService } from '../../database/persistence-router.service';
 import { AuditService } from '../audit/audit.service';
 
-const PROVISIONAL_DISCLAIMER =
-  'Điểm trung bình tạm tính không phải điểm học phần chính thức.';
+const COMPLETION_NOTE =
+  'Điểm trắc nghiệm (> 50% là đạt) chỉ dùng để đánh giá hoàn thành bài kiểm tra, không tính điểm học phần.';
 
-const SCORE_BUCKET_DEFS: readonly Omit<ScoreDistributionBucketDto, 'count'>[] = [
-  { label: '0–4', min: 0, max: 4 },
-  { label: '4–5.5', min: 4, max: 5.5 },
-  { label: '5.5–7', min: 5.5, max: 7 },
-  { label: '7–8.5', min: 7, max: 8.5 },
-  { label: '8.5–10', min: 8.5, max: 10 },
+const COMPLETION_BUCKET_DEFS: readonly Omit<
+  CompletionDistributionBucketDto,
+  'count'
+>[] = [
+  { label: '0–25%', min: 0, max: 25 },
+  { label: '25–50%', min: 25, max: 50 },
+  { label: '50–75%', min: 50, max: 75 },
+  { label: '75–99%', min: 75, max: 100 },
+  { label: '100%', min: 100, max: 100 },
 ];
 
 interface ClassAnalyticsContext {
@@ -67,8 +77,6 @@ interface ClassAnalyticsContext {
   classProgress: VideoProgressEntity[];
   publishedQuizzes: QuizEntity[];
   quizAttempts: QuizAttemptEntity[];
-  assignments: AssignmentEntity[];
-  submissions: SubmissionEntity[];
 }
 
 @Injectable()
@@ -78,7 +86,7 @@ export class AnalyticsService {
     private readonly auditService: AuditService,
   ) {}
 
-  /** Aggregates student learning progress, scores, pending tasks, and provisional GPA (UC14, BR-22, BR-26). */
+  /** Aggregates student learning completion, quiz pass status, forum tasks, and next lessons (UC14). */
   async getStudentDashboard(
     student: PublicUser,
   ): Promise<StudentDashboardResponseDto> {
@@ -90,8 +98,7 @@ export class AnalyticsService {
       studentProgress,
       allQuizzes,
       studentAttempts,
-      allAssignments,
-      studentSubmissions,
+      allClassPosts,
     ] = await Promise.all([
       this.persistence.enrollments.findMany({ studentId: student.id }),
       this.persistence.classes.findAll(),
@@ -100,8 +107,7 @@ export class AnalyticsService {
       this.persistence.videoProgress.findMany({ studentId: student.id }),
       this.persistence.quizzes.findAll(),
       this.persistence.quizAttempts.findMany({ studentId: student.id }),
-      this.persistence.assignments.findAll(),
-      this.persistence.submissions.findMany({ studentId: student.id }),
+      this.persistence.classPosts.findAll(),
     ]);
 
     const classById = new Map(classes.map((c) => [c.id, c]));
@@ -114,10 +120,8 @@ export class AnalyticsService {
       (q) => q.classId,
     );
     const attemptsByQuiz = this.groupBy(studentAttempts, (a) => a.quizId);
-    const assignmentsByClass = this.groupBy(allAssignments, (a) => a.classId);
-    const submissionByAssignment = new Map(
-      studentSubmissions.map((s) => [s.assignmentId, s]),
-    );
+    const attemptsByClass = this.groupBy(studentAttempts, (a) => a.classId);
+    const postsByClass = this.groupBy(allClassPosts, (p) => p.classId);
 
     const nowMs = Date.now();
     const courseItems: StudentCourseDashboardItemDto[] = [];
@@ -135,26 +139,36 @@ export class AnalyticsService {
       const lecturer = userById.get(cls.lecturerId);
       const classProgress = progressByClass.get(cls.id) ?? [];
       const chapters = this.buildCourseChapterSummaries(course, classProgress);
+      const allVideos = collectCourseVideos(course);
       const overallVideoPercent = computeChapterWatchSummary(
-        this.collectCourseVideos(course),
+        allVideos,
         classProgress,
       ).percent;
 
       const classQuizzes = [...(quizzesByClass.get(cls.id) ?? [])].sort((a, b) =>
         a.openAt.localeCompare(b.openAt),
       );
-      const classAssignments = [...(assignmentsByClass.get(cls.id) ?? [])].sort(
-        (a, b) => a.deadline.localeCompare(b.deadline),
+      const classAttempts = attemptsByClass.get(cls.id) ?? [];
+      const completion = computeClassCompletion(
+        allVideos,
+        classProgress,
+        classQuizzes,
+        classAttempts,
       );
 
       const pendingItems: StudentPendingItemDto[] = [];
 
       const quizzes: StudentQuizScoreItemDto[] = classQuizzes.map((quiz) => {
         const myAttempts = attemptsByQuiz.get(quiz.id) ?? [];
-        const { bestScore, submittedCount } =
-          this.computeQuizBestScore(myAttempts);
+        const bestScore = computeQuizBestScoreFromAttempts(myAttempts);
+        const scorePercent =
+          bestScore !== null
+            ? this.roundToTwo((bestScore / 10) * 100)
+            : null;
+        const passed = isQuizPassed(bestScore);
+        const lockState = this.getQuizLockState(quiz, student.id);
 
-        if (submittedCount === 0 && this.isQuizOpen(quiz, cls, nowMs)) {
+        if (!passed && this.isQuizOpen(quiz, cls, nowMs)) {
           pendingItems.push({
             type: 'QUIZ',
             id: quiz.id,
@@ -170,55 +184,38 @@ export class AnalyticsService {
           chapterId: quiz.chapterId,
           attemptsUsed: myAttempts.length,
           bestScore,
+          scorePercent,
+          passed,
+          isLockedForStudent: lockState.isLockedForStudent,
+          lockReason: lockState.lockReason,
         };
       });
 
-      const assignments: StudentAssignmentScoreItemDto[] = classAssignments.map(
-        (assignment) => {
-          const submission = submissionByAssignment.get(assignment.id) ?? null;
-          const status = this.computeSubmissionStatus(
-            submission,
-            assignment.deadline,
-            nowMs,
-          );
-          const isPublished = Boolean(submission?.isPublished);
-
-          // BR-22: mask unpublished grades/absent status from student
-          const isAbsent = isPublished ? Boolean(submission?.isAbsent) : false;
-          const score =
-            isPublished && !isAbsent ? (submission?.score ?? null) : null;
-
-          if (
-            !submission?.submittedAt &&
-            !isPublished &&
-            this.isAssignmentOpen(assignment, cls, nowMs)
-          ) {
-            pendingItems.push({
-              type: 'ASSIGNMENT',
-              id: assignment.id,
-              title: assignment.title,
-              dueAt: assignment.deadline,
-              ...(assignment.chapterId
-                ? { chapterId: assignment.chapterId }
-                : {}),
-            });
-          }
-
-          return {
-            assignmentId: assignment.id,
-            title: assignment.title,
-            deadline: assignment.deadline,
-            status,
-            score,
-            isAbsent,
-            isPublished,
-          };
-        },
+      const upcomingForumTasks = this.buildUpcomingForumTasks(
+        postsByClass.get(cls.id) ?? [],
+        cls.id,
+        nowMs,
       );
 
-      const provisionalAverage = this.computeProvisionalAverage(
-        quizzes.map((q) => q.bestScore),
-        assignments,
+      if (cls.status === ClassStatus.OPEN) {
+        for (const task of upcomingForumTasks) {
+          pendingItems.push({
+            type: 'FORUM_TASK',
+            id: task.id,
+            title: task.title,
+            dueAt: task.deadline,
+          });
+        }
+      }
+
+      const nextLesson = this.resolveNextLesson(
+        cls,
+        course,
+        chapters,
+        classQuizzes,
+        attemptsByQuiz,
+        completion.completionPercent,
+        completion.isCompleted,
       );
 
       courseItems.push({
@@ -227,14 +224,22 @@ export class AnalyticsService {
         className: cls.name,
         courseTitle: course.title,
         lecturerName: lecturer?.fullName ?? '',
+        year: extractYearFromTermCode(cls.termCode, cls.year),
         classStatus: cls.status,
         overallVideoPercent,
+        videoCompletionPercent: completion.videoCompletionPercent,
+        quizCompletionPercent: completion.quizCompletionPercent,
+        completionPercent: completion.completionPercent,
+        completedVideos: completion.completedVideos,
+        totalVideos: completion.totalVideos,
+        passedQuizzes: completion.passedQuizzes,
+        totalQuizzes: completion.totalQuizzes,
+        isCompleted: completion.isCompleted,
+        nextLesson,
+        upcomingForumTasks,
         chapters,
         quizzes,
-        assignments,
         pendingItems,
-        provisionalAverage,
-        isOfficial: false,
       });
     }
 
@@ -248,29 +253,53 @@ export class AnalyticsService {
           )
         : 0;
 
+    const averageCompletionPercent =
+      courseItems.length > 0
+        ? this.roundToTwo(
+            courseItems.reduce((sum, c) => sum + c.completionPercent, 0) /
+              courseItems.length,
+          )
+        : 0;
+
+    const completedClassesCount = courseItems.filter(
+      (c) => c.isCompleted,
+    ).length;
+
     const totalPendingItems = courseItems.reduce(
       (sum, c) => sum + c.pendingItems.length,
       0,
     );
 
-    const validCourseAverages = courseItems
-      .map((c) => c.provisionalAverage)
-      .filter((v): v is number => v !== null);
+    const continueLessons: StudentContinueLessonDto[] = courseItems
+      .filter((c) => c.nextLesson !== null)
+      .sort((a, b) => {
+        const aStarted = a.completionPercent > 0 ? 1 : 0;
+        const bStarted = b.completionPercent > 0 ? 1 : 0;
+        if (aStarted !== bStarted) {
+          return bStarted - aStarted;
+        }
+        return (
+          b.completionPercent - a.completionPercent ||
+          a.classCode.localeCompare(b.classCode)
+        );
+      })
+      .map((c) => c.nextLesson!);
 
     return {
       studentId: student.id,
       ...(student.studentCode ? { studentCode: student.studentCode } : {}),
       fullName: student.fullName,
       totalClasses: courseItems.length,
+      completedClassesCount,
       averageVideoPercent,
+      averageCompletionPercent,
       totalPendingItems,
-      overallProvisionalAverage: this.computeMean(validCourseAverages),
-      disclaimer: PROVISIONAL_DISCLAIMER,
+      continueLessons,
       courses: courseItems,
     };
   }
 
-  /** Builds per-student monitoring metrics and score distribution for a class (UC15, BR-01). */
+  /** Builds per-student monitoring metrics and completion distribution for a class (UC15, BR-01). */
   async getClassMonitor(
     classId: string,
     user: PublicUser,
@@ -281,88 +310,60 @@ export class AnalyticsService {
       'Bạn không có quyền xem thống kê lớp học này.',
     );
 
-    const allVideos = this.collectCourseVideos(ctx.course);
+    const allVideos = collectCourseVideos(ctx.course);
     const progressByStudent = this.groupBy(
       ctx.classProgress,
       (p) => p.studentId,
+    );
+    const attemptsByStudent = this.groupBy(
+      ctx.quizAttempts,
+      (a) => a.studentId,
     );
     const attemptsByQuizAndStudent = this.groupBy(
       ctx.quizAttempts,
       (a) => `${a.quizId}::${a.studentId}`,
     );
-    const submissionsByAssignmentAndStudent = new Map(
-      ctx.submissions.map((s) => [`${s.assignmentId}::${s.studentId}`, s]),
-    );
-
-    const nowMs = Date.now();
 
     const students: LecturerStudentProgressDetailDto[] =
       ctx.enrolledStudents.map((student) => {
         const studentProgress = progressByStudent.get(student.id) ?? [];
-        const chapters = this.buildCourseChapterSummaries(
-          ctx.course,
-          studentProgress,
-        );
+        const studentAttempts = attemptsByStudent.get(student.id) ?? [];
         const overallVideoPercent = computeChapterWatchSummary(
           allVideos,
           studentProgress,
         ).percent;
-
-        let pendingCount = 0;
+        const completion = computeClassCompletion(
+          allVideos,
+          studentProgress,
+          ctx.publishedQuizzes,
+          studentAttempts,
+        );
 
         const quizScores = ctx.publishedQuizzes.map((quiz) => {
           const attempts =
             attemptsByQuizAndStudent.get(`${quiz.id}::${student.id}`) ?? [];
-          const { bestScore, submittedCount } =
-            this.computeQuizBestScore(attempts);
-
-          if (submittedCount === 0 && this.isQuizOpen(quiz, ctx.cls, nowMs)) {
-            pendingCount += 1;
-          }
+          const bestScore = computeQuizBestScoreFromAttempts(attempts);
+          const scorePercent =
+            bestScore !== null
+              ? this.roundToTwo((bestScore / 10) * 100)
+              : null;
+          const passed = isQuizPassed(bestScore);
+          const lockState = this.getQuizLockState(quiz, student.id);
 
           return {
             quizId: quiz.id,
             title: quiz.title,
             bestScore,
+            scorePercent,
+            passed,
+            isLockedForStudent: lockState.isLockedForStudent,
           };
         });
 
-        const assignmentScores = ctx.assignments.map((assignment) => {
-          const sub =
-            submissionsByAssignmentAndStudent.get(
-              `${assignment.id}::${student.id}`,
-            ) ?? null;
-          const status = this.computeSubmissionStatus(
-            sub,
-            assignment.deadline,
-            nowMs,
-          );
-          const isPublished = Boolean(sub?.isPublished);
-          const isAbsent = Boolean(sub?.isAbsent);
-          const score = isAbsent ? null : (sub?.score ?? null);
-
-          if (
-            !sub?.submittedAt &&
-            !isPublished &&
-            this.isAssignmentOpen(assignment, ctx.cls, nowMs)
-          ) {
-            pendingCount += 1;
-          }
-
-          return {
-            assignmentId: assignment.id,
-            title: assignment.title,
-            score,
-            isAbsent,
-            isPublished,
-            status,
-          };
-        });
-
-        const provisionalAverage = this.computeProvisionalAverage(
-          quizScores.map((q) => q.bestScore),
-          assignmentScores,
-        );
+        const pendingCount =
+          completion.totalVideos -
+          completion.completedVideos +
+          (completion.totalQuizzes - completion.passedQuizzes);
 
         return {
           studentId: student.id,
@@ -370,12 +371,16 @@ export class AnalyticsService {
           fullName: student.fullName,
           email: student.email,
           overallVideoPercent,
-          chaptersUnlocked: chapters.filter((c) => c.quizUnlocked).length,
-          totalChapters: chapters.length,
+          videoCompletionPercent: completion.videoCompletionPercent,
+          quizCompletionPercent: completion.quizCompletionPercent,
+          completionPercent: completion.completionPercent,
+          completedVideos: completion.completedVideos,
+          totalVideos: completion.totalVideos,
+          passedQuizzes: completion.passedQuizzes,
+          totalQuizzes: completion.totalQuizzes,
+          isCompleted: completion.isCompleted,
           quizScores,
-          assignmentScores,
           pendingCount,
-          provisionalAverage,
         };
       });
 
@@ -387,11 +392,20 @@ export class AnalyticsService {
           )
         : 0;
 
-    const studentAverages = students
-      .map((s) => s.provisionalAverage)
-      .filter((v): v is number => v !== null);
+    const averageCompletionPercent =
+      students.length > 0
+        ? this.roundToTwo(
+            students.reduce((sum, s) => sum + s.completionPercent, 0) /
+              students.length,
+          )
+        : 0;
 
-    const scoreDistribution = this.buildScoreDistribution(studentAverages);
+    const completedStudentCount = students.filter((s) => s.isCompleted).length;
+    const incompleteStudentCount = students.length - completedStudentCount;
+
+    const completionDistribution = this.buildCompletionDistribution(
+      students.map((s) => s.completionPercent),
+    );
 
     return {
       classInfo: this.buildClassWithDetails(
@@ -401,14 +415,16 @@ export class AnalyticsService {
         ctx.enrollments.length,
       ),
       totalStudents: students.length,
+      completedStudentCount,
+      incompleteStudentCount,
       averageVideoPercent,
-      averageProvisionalScore: this.computeMean(studentAverages),
-      scoreDistribution,
+      averageCompletionPercent,
+      completionDistribution,
       students,
     };
   }
 
-  /** Evaluates class closure eligibility (BR-24) and constructs the gradebook preview (UC16). */
+  /** Evaluates class closure eligibility and constructs the completion report preview (UC16). */
   async getClosurePreview(
     classId: string,
     user: PublicUser,
@@ -421,32 +437,26 @@ export class AnalyticsService {
 
     const alreadyClosed = ctx.cls.status === ClassStatus.CLOSED;
     const nowMs = Date.now();
-    const allVideos = this.collectCourseVideos(ctx.course);
+    const allVideos = collectCourseVideos(ctx.course);
 
     const progressByStudent = this.groupBy(
       ctx.classProgress,
       (p) => p.studentId,
     );
+    const attemptsByStudent = this.groupBy(
+      ctx.quizAttempts,
+      (a) => a.studentId,
+    );
     const attemptsByQuizAndStudent = this.groupBy(
       ctx.quizAttempts,
       (a) => `${a.quizId}::${a.studentId}`,
     );
-    const submissionsByAssignmentAndStudent = new Map(
-      ctx.submissions.map((s) => [`${s.assignmentId}::${s.studentId}`, s]),
-    );
 
-    const columns: GradebookColumnDto[] = [
-      ...ctx.publishedQuizzes.map((q) => ({
-        id: q.id,
-        type: 'QUIZ' as const,
-        title: q.title,
-      })),
-      ...ctx.assignments.map((a) => ({
-        id: a.id,
-        type: 'ASSIGNMENT' as const,
-        title: a.title,
-      })),
-    ];
+    const columns: GradebookColumnDto[] = ctx.publishedQuizzes.map((q) => ({
+      id: q.id,
+      type: 'QUIZ' as const,
+      title: q.title,
+    }));
 
     const blockers: ClosureBlockerDto[] = [];
     const rows: GradebookRowDto[] = [];
@@ -454,99 +464,52 @@ export class AnalyticsService {
     for (const student of ctx.enrolledStudents) {
       const studentCode = student.studentCode ?? student.username;
       const studentProgress = progressByStudent.get(student.id) ?? [];
+      const studentAttempts = attemptsByStudent.get(student.id) ?? [];
       const videoPercent = computeChapterWatchSummary(
         allVideos,
         studentProgress,
       ).percent;
+      const completion = computeClassCompletion(
+        allVideos,
+        studentProgress,
+        ctx.publishedQuizzes,
+        studentAttempts,
+      );
 
-      const scores: Record<string, number | 'Vắng' | null> = {};
-      const quizResolvedScores: (number | null)[] = [];
-      const publishedAssignmentItems: {
-        isPublished: boolean;
-        isAbsent: boolean;
-        score: number | null;
-      }[] = [];
+      const quizResults: Record<string, GradebookQuizResultCell> = {};
 
       for (const quiz of ctx.publishedQuizzes) {
         const attempts =
           attemptsByQuizAndStudent.get(`${quiz.id}::${student.id}`) ?? [];
-        const { bestScore, submittedCount } =
-          this.computeQuizBestScore(attempts);
+        const bestScore = computeQuizBestScoreFromAttempts(attempts);
+        const passed = isQuizPassed(bestScore);
+        const status: GradebookQuizResultCell['status'] = passed
+          ? 'Đạt'
+          : bestScore !== null
+            ? 'Chưa đạt'
+            : 'Chưa làm';
 
-        if (submittedCount > 0 && bestScore !== null) {
-          scores[quiz.id] = bestScore;
-          quizResolvedScores.push(bestScore);
-        } else {
-          const closeMs = Date.parse(quiz.closeAt);
-          if (Number.isFinite(closeMs) && nowMs >= closeMs) {
-            // Auto-resolve closed quiz with 0 DaNop attempts as 0
-            scores[quiz.id] = 0;
-            quizResolvedScores.push(0);
-          } else {
-            scores[quiz.id] = null;
-            quizResolvedScores.push(null);
-            blockers.push({
-              studentId: student.id,
-              studentCode,
-              fullName: student.fullName,
-              itemType: 'QUIZ',
-              itemId: quiz.id,
-              itemTitle: quiz.title,
-              reason: 'Sinh viên chưa hoàn thành Quiz (Quiz còn đang mở)',
-            });
-          }
-        }
-      }
+        quizResults[quiz.id] = {
+          score: bestScore,
+          passed,
+          status,
+        };
 
-      for (const assignment of ctx.assignments) {
-        const sub =
-          submissionsByAssignmentAndStudent.get(
-            `${assignment.id}::${student.id}`,
-          ) ?? null;
+        const closeMs = Date.parse(quiz.closeAt);
+        const isClosedQuiz = Number.isFinite(closeMs) && nowMs >= closeMs;
 
-        const hasGradeOrAbsent = Boolean(
-          sub &&
-            ((sub.score !== null && sub.score !== undefined) ||
-              sub.isAbsent === true),
-        );
-
-        if (!hasGradeOrAbsent) {
-          scores[assignment.id] = null;
+        if (!isClosedQuiz && !passed) {
           blockers.push({
             studentId: student.id,
             studentCode,
             fullName: student.fullName,
-            itemType: 'ASSIGNMENT',
-            itemId: assignment.id,
-            itemTitle: assignment.title,
-            reason: 'Thiếu điểm bài tập (chưa chấm hoặc chưa đánh dấu Vắng)',
-          });
-        } else if (!sub!.isPublished) {
-          scores[assignment.id] = null;
-          blockers.push({
-            studentId: student.id,
-            studentCode,
-            fullName: student.fullName,
-            itemType: 'ASSIGNMENT',
-            itemId: assignment.id,
-            itemTitle: assignment.title,
-            reason: 'Điểm bài tập chưa công bố',
-          });
-        } else {
-          const value = sub!.isAbsent ? 'Vắng' : (sub!.score ?? null);
-          scores[assignment.id] = value;
-          publishedAssignmentItems.push({
-            isPublished: true,
-            isAbsent: Boolean(sub!.isAbsent),
-            score: sub!.isAbsent ? null : (sub!.score ?? null),
+            itemType: 'QUIZ',
+            itemId: quiz.id,
+            itemTitle: quiz.title,
+            reason: 'Sinh viên chưa đạt hoặc chưa hoàn thành bài kiểm tra đang mở',
           });
         }
       }
-
-      const provisionalAverage = this.computeProvisionalAverage(
-        quizResolvedScores,
-        publishedAssignmentItems,
-      );
 
       rows.push({
         studentId: student.id,
@@ -554,8 +517,11 @@ export class AnalyticsService {
         fullName: student.fullName,
         email: student.email,
         videoPercent,
-        scores,
-        provisionalAverage,
+        completionPercent: completion.completionPercent,
+        passedQuizzes: completion.passedQuizzes,
+        totalQuizzes: completion.totalQuizzes,
+        isCompleted: completion.isCompleted,
+        quizResults,
       });
     }
 
@@ -576,11 +542,11 @@ export class AnalyticsService {
       blockers,
       columns,
       rows,
-      disclaimer: PROVISIONAL_DISCLAIMER,
+      note: COMPLETION_NOTE,
     };
   }
 
-  /** Closes an eligible class permanently and records CLASS_CLOSED audit log (UC16, BR-24, BR-25, BR-30). */
+  /** Closes an eligible class permanently and records CLASS_CLOSED audit log (UC16, BR-25, BR-30). */
   async closeClass(
     classId: string,
     actor: PublicUser,
@@ -635,7 +601,7 @@ export class AnalyticsService {
     return this.getClosurePreview(classId, actor);
   }
 
-  /** Exports the class gradebook to an .xlsx Excel buffer using exceljs (UC16, BR-26). */
+  /** Exports the class completion report to an .xlsx Excel buffer using exceljs (UC16). */
   async exportGradebookExcel(
     classId: string,
     user: PublicUser,
@@ -646,15 +612,15 @@ export class AnalyticsService {
     workbook.creator = 'CTECH LMS';
     workbook.created = new Date();
 
-    const sheet = workbook.addWorksheet('BangDiem');
+    const sheet = workbook.addWorksheet('BaoCaoHoanThanh');
 
     const titleRow = sheet.addRow([
-      `BẢNG ĐIỂM LỚP HỌC: ${preview.classInfo.code} - ${preview.classInfo.name}`,
+      'BÁO CÁO TIẾN ĐỘ HOÀN THÀNH LỚP HỌC PHẦN',
     ]);
     titleRow.font = { bold: true, size: 14 };
 
     const metaRow = sheet.addRow([
-      `Khóa học: ${preview.classInfo.courseCode} - ${preview.classInfo.courseTitle} | Học kỳ: ${preview.classInfo.termCode} | Giảng viên: ${preview.classInfo.lecturerName} | Trạng thái: ${preview.classInfo.status}`,
+      `Lớp: ${preview.classInfo.code} - ${preview.classInfo.name} | Khóa học: ${preview.classInfo.courseCode} - ${preview.classInfo.courseTitle} | Học kỳ: ${preview.classInfo.termCode} (${preview.classInfo.year}) | Giảng viên: ${preview.classInfo.lecturerName} | Trạng thái: ${preview.classInfo.status}`,
     ]);
     metaRow.font = { italic: true, size: 10 };
 
@@ -665,9 +631,11 @@ export class AnalyticsService {
       'MSSV',
       'Họ và tên',
       'Email',
-      '% Video',
+      'Video (%)',
+      'Trắc nghiệm đạt',
+      'Tỷ lệ hoàn thành (%)',
       ...preview.columns.map((col) => col.title),
-      'ĐTB tạm tính',
+      'Kết quả lớp',
     ];
     const headerRow = sheet.addRow(headers);
     headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -686,6 +654,17 @@ export class AnalyticsService {
       };
     });
 
+    const formatQuizCell = (
+      cell: GradebookQuizResultCell | undefined,
+    ): string => {
+      if (!cell) {
+        return 'Chưa làm';
+      }
+      return cell.score !== null
+        ? `${cell.score} (${cell.status})`
+        : cell.status;
+    };
+
     preview.rows.forEach((row, index) => {
       const values: (string | number)[] = [
         index + 1,
@@ -693,11 +672,12 @@ export class AnalyticsService {
         row.fullName,
         row.email,
         row.videoPercent,
-        ...preview.columns.map((col) => {
-          const val = row.scores[col.id];
-          return val === null || val === undefined ? '' : val;
-        }),
-        row.provisionalAverage ?? '',
+        `${row.passedQuizzes}/${row.totalQuizzes}`,
+        row.completionPercent,
+        ...preview.columns.map((col) =>
+          formatQuizCell(row.quizResults[col.id]),
+        ),
+        row.isCompleted ? 'Đã hoàn thành' : 'Chưa hoàn thành',
       ];
       const dataRow = sheet.addRow(values);
       dataRow.eachCell((cell) => {
@@ -711,10 +691,10 @@ export class AnalyticsService {
     });
 
     sheet.addRow([]);
-    const footnoteRow = sheet.addRow([preview.disclaimer]);
+    const footnoteRow = sheet.addRow([preview.note]);
     footnoteRow.font = { italic: true, size: 10 };
 
-    // Size columns cleanly without stretching for the title/disclaimer rows
+    const fixedCount = 7;
     headers.forEach((header, idx) => {
       const col = sheet.getColumn(idx + 1);
       const maxCellLen = preview.rows.reduce((max, row, rowIdx) => {
@@ -729,11 +709,19 @@ export class AnalyticsService {
                   ? row.email
                   : idx === 4
                     ? String(row.videoPercent)
-                    : idx < 5 + preview.columns.length
-                      ? String(
-                          row.scores[preview.columns[idx - 5].id] ?? '',
-                        )
-                      : String(row.provisionalAverage ?? '');
+                    : idx === 5
+                      ? `${row.passedQuizzes}/${row.totalQuizzes}`
+                      : idx === 6
+                        ? String(row.completionPercent)
+                        : idx < fixedCount + preview.columns.length
+                          ? formatQuizCell(
+                              row.quizResults[
+                                preview.columns[idx - fixedCount].id
+                              ],
+                            )
+                          : row.isCompleted
+                            ? 'Đã hoàn thành'
+                            : 'Chưa hoàn thành';
         return Math.max(max, cellVal.length);
       }, header.length);
       col.width = Math.max(10, Math.min(36, maxCellLen + 4));
@@ -752,7 +740,7 @@ export class AnalyticsService {
 
     return {
       buffer,
-      filename: `bang-diem-${safeCode}.xlsx`,
+      filename: `bao-cao-hoan-thanh-${safeCode}.xlsx`,
     };
   }
 
@@ -786,8 +774,6 @@ export class AnalyticsService {
       classProgress,
       quizzes,
       quizAttempts,
-      assignments,
-      submissions,
     ] = await Promise.all([
       this.persistence.users.findById(cls.lecturerId),
       this.persistence.enrollments.findMany({ classId: cls.id }),
@@ -795,8 +781,6 @@ export class AnalyticsService {
       this.persistence.videoProgress.findMany({ classId: cls.id }),
       this.persistence.quizzes.findMany({ classId: cls.id }),
       this.persistence.quizAttempts.findMany({ classId: cls.id }),
-      this.persistence.assignments.findMany({ classId: cls.id }),
-      this.persistence.submissions.findMany({ classId: cls.id }),
     ]);
 
     const userById = new Map(allUsers.map((u) => [u.id, u]));
@@ -813,10 +797,6 @@ export class AnalyticsService {
       .filter((q) => q.status === QuizStatus.PUBLISHED)
       .sort((a, b) => a.openAt.localeCompare(b.openAt));
 
-    const sortedAssignments = [...assignments].sort((a, b) =>
-      a.deadline.localeCompare(b.deadline),
-    );
-
     return {
       cls,
       course,
@@ -826,8 +806,6 @@ export class AnalyticsService {
       classProgress,
       publishedQuizzes,
       quizAttempts,
-      assignments: sortedAssignments,
-      submissions,
     };
   }
 
@@ -859,6 +837,7 @@ export class AnalyticsService {
   ): ClassWithDetailsDto {
     return {
       ...cls,
+      year: extractYearFromTermCode(cls.termCode, cls.year),
       courseTitle: course.title,
       courseCode: course.code,
       lecturerName: lecturer?.fullName ?? '',
@@ -866,44 +845,23 @@ export class AnalyticsService {
     };
   }
 
-  private computeQuizBestScore(attempts: readonly QuizAttemptEntity[]): {
-    bestScore: number | null;
-    submittedCount: number;
-  } {
-    const submittedScores = attempts
-      .filter(
-        (a) =>
-          a.status === AttemptStatus.DA_NOP && typeof a.score === 'number',
-      )
-      .map((a) => a.score as number);
-
-    if (submittedScores.length === 0) {
-      return { bestScore: null, submittedCount: 0 };
+  private getQuizLockState(
+    quiz: QuizEntity,
+    studentId: string,
+  ): { isLockedForStudent: boolean; lockReason: string | null } {
+    if (quiz.isLockedForClass) {
+      return {
+        isLockedForStudent: true,
+        lockReason: 'Bài kiểm tra đã bị giảng viên khóa cho cả lớp.',
+      };
     }
-    return {
-      bestScore: Math.max(...submittedScores),
-      submittedCount: submittedScores.length,
-    };
-  }
-
-  private computeSubmissionStatus(
-    submission: Pick<SubmissionEntity, 'isPublished' | 'submittedAt'> | null,
-    deadlineIso: string,
-    nowMs: number,
-  ): SubmissionStatus {
-    if (!submission) {
-      return SubmissionStatus.CHUA_NOP;
+    if ((quiz.lockedStudentIds ?? []).includes(studentId)) {
+      return {
+        isLockedForStudent: true,
+        lockReason: 'Bài kiểm tra đã bị giảng viên khóa đối với bạn.',
+      };
     }
-    if (submission.isPublished) {
-      return SubmissionStatus.DA_CO_DIEM;
-    }
-    if (submission.submittedAt) {
-      const deadlineMs = Date.parse(deadlineIso);
-      return nowMs > deadlineMs
-        ? SubmissionStatus.CHO_CHAM
-        : SubmissionStatus.DA_NOP;
-    }
-    return SubmissionStatus.CHUA_NOP;
+    return { isLockedForStudent: false, lockReason: null };
   }
 
   private isQuizOpen(
@@ -924,72 +882,175 @@ export class AnalyticsService {
     );
   }
 
-  private isAssignmentOpen(
-    assignment: AssignmentEntity,
-    cls: ClassEntity,
+  private buildUpcomingForumTasks(
+    posts: readonly ClassPostEntity[],
+    classId: string,
     nowMs: number,
-  ): boolean {
-    if (cls.status !== ClassStatus.OPEN) {
-      return false;
+  ): StudentUpcomingForumTaskDto[] {
+    return posts
+      .filter((post) => {
+        if (post.type !== ClassPostType.TASK && !post.deadline) {
+          return false;
+        }
+        if (!post.deadline) {
+          return false;
+        }
+        const deadlineMs = Date.parse(post.deadline);
+        return Number.isFinite(deadlineMs) && deadlineMs > nowMs;
+      })
+      .sort((a, b) => Date.parse(a.deadline!) - Date.parse(b.deadline!))
+      .map((post) => ({
+        id: post.id,
+        classId,
+        title: post.title,
+        type: post.type,
+        deadline: post.deadline!,
+        attachmentCount: (post.attachments ?? []).length,
+      }));
+  }
+
+  private resolveNextLesson(
+    cls: ClassEntity,
+    course: CourseEntity,
+    chapters: readonly ChapterProgressSummaryDto[],
+    publishedQuizzes: readonly QuizEntity[],
+    attemptsByQuiz: ReadonlyMap<string, QuizAttemptEntity[]>,
+    completionPercent: number,
+    isCompleted: boolean,
+  ): StudentContinueLessonDto | null {
+    if (cls.status !== ClassStatus.OPEN || isCompleted) {
+      return null;
     }
-    const openMs = Date.parse(assignment.openAt);
-    const deadlineMs = Date.parse(assignment.deadline);
-    return (
-      Number.isFinite(openMs) &&
-      Number.isFinite(deadlineMs) &&
-      nowMs >= openMs &&
-      nowMs <= deadlineMs
+
+    const chapterSummaryById = new Map(
+      chapters.map((ch) => [ch.chapterId, ch]),
     );
-  }
+    const sortedChapters = [...course.chapters].sort(
+      (a, b) => a.order - b.order,
+    );
 
-  private computeProvisionalAverage(
-    quizScores: readonly (number | null)[],
-    assignmentScores: readonly {
-      isPublished: boolean;
-      isAbsent: boolean;
-      score: number | null;
-    }[],
-  ): number | null {
-    const numericScores: number[] = [];
+    // 1. First chapter/lesson that has a video with < 80% watched
+    for (const chapter of sortedChapters) {
+      const chSummary = chapterSummaryById.get(chapter.id);
+      const videoDetailById = new Map(
+        (chSummary?.videos ?? []).map((v) => [v.videoId, v]),
+      );
+      const sortedLessons = [...chapter.lessons].sort(
+        (a, b) => a.order - b.order,
+      );
 
-    for (const qScore of quizScores) {
-      if (typeof qScore === 'number' && Number.isFinite(qScore)) {
-        numericScores.push(qScore);
+      for (const lesson of sortedLessons) {
+        for (const video of lesson.videos) {
+          if (!Number.isFinite(Number(video.durationSec)) || Number(video.durationSec) <= 0) {
+            continue;
+          }
+          const detail = videoDetailById.get(video.id);
+          const videoPercent = detail?.percent ?? 0;
+          if (videoPercent < VIDEO_GATE_THRESHOLD_PERCENT) {
+            return {
+              classId: cls.id,
+              classCode: cls.code,
+              className: cls.name,
+              courseTitle: course.title,
+              chapterId: chapter.id,
+              chapterTitle: chapter.title,
+              lessonId: lesson.id,
+              lessonTitle: lesson.title,
+              videoId: video.id,
+              videoPercent,
+              completionPercent,
+            };
+          }
+        }
       }
     }
 
-    for (const item of assignmentScores) {
-      if (
-        item.isPublished &&
-        !item.isAbsent &&
-        typeof item.score === 'number' &&
-        Number.isFinite(item.score)
-      ) {
-        numericScores.push(item.score);
+    // 2. Else first lesson of a chapter whose published quiz is not yet passed
+    for (const chapter of sortedChapters) {
+      const chapterQuizzes = publishedQuizzes.filter(
+        (q) => q.chapterId === chapter.id,
+      );
+      const hasUnpassedQuiz = chapterQuizzes.some((q) => {
+        const bestScore = computeQuizBestScoreFromAttempts(
+          attemptsByQuiz.get(q.id) ?? [],
+        );
+        return !isQuizPassed(bestScore);
+      });
+
+      if (!hasUnpassedQuiz) {
+        continue;
+      }
+
+      const sortedLessons = [...chapter.lessons].sort(
+        (a, b) => a.order - b.order,
+      );
+      const targetLesson = sortedLessons[0];
+      if (targetLesson) {
+        const chSummary = chapterSummaryById.get(chapter.id);
+        const firstVideo = targetLesson.videos[0] ?? null;
+        const firstVideoPercent = firstVideo
+          ? (chSummary?.videos.find((v) => v.videoId === firstVideo.id)
+              ?.percent ??
+            chSummary?.percent ??
+            100)
+          : (chSummary?.percent ?? 100);
+
+        return {
+          classId: cls.id,
+          classCode: cls.code,
+          className: cls.name,
+          courseTitle: course.title,
+          chapterId: chapter.id,
+          chapterTitle: chapter.title,
+          lessonId: targetLesson.id,
+          lessonTitle: targetLesson.title,
+          videoId: firstVideo ? firstVideo.id : null,
+          videoPercent: firstVideoPercent,
+          completionPercent,
+        };
       }
     }
 
-    return this.computeMean(numericScores);
+    // 3. Fallback if an unpassed quiz targets a chapter without lessons
+    for (const chapter of sortedChapters) {
+      const sortedLessons = [...chapter.lessons].sort(
+        (a, b) => a.order - b.order,
+      );
+      const targetLesson = sortedLessons[0];
+      if (targetLesson) {
+        const chSummary = chapterSummaryById.get(chapter.id);
+        const firstVideo = targetLesson.videos[0] ?? null;
+        return {
+          classId: cls.id,
+          classCode: cls.code,
+          className: cls.name,
+          courseTitle: course.title,
+          chapterId: chapter.id,
+          chapterTitle: chapter.title,
+          lessonId: targetLesson.id,
+          lessonTitle: targetLesson.title,
+          videoId: firstVideo ? firstVideo.id : null,
+          videoPercent: chSummary?.percent ?? 0,
+          completionPercent,
+        };
+      }
+    }
+
+    return null;
   }
 
-  private buildScoreDistribution(
-    scores: readonly number[],
-  ): ScoreDistributionBucketDto[] {
-    return SCORE_BUCKET_DEFS.map((bucket, idx) => {
-      const isLast = idx === SCORE_BUCKET_DEFS.length - 1;
-      const count = scores.filter((score) =>
+  private buildCompletionDistribution(
+    percents: readonly number[],
+  ): CompletionDistributionBucketDto[] {
+    return COMPLETION_BUCKET_DEFS.map((bucket, idx) => {
+      const isLast = idx === COMPLETION_BUCKET_DEFS.length - 1;
+      const count = percents.filter((pct) =>
         isLast
-          ? score >= bucket.min && score <= bucket.max
-          : score >= bucket.min && score < bucket.max,
+          ? pct >= bucket.min && pct <= bucket.max
+          : pct >= bucket.min && pct < bucket.max,
       ).length;
       return { ...bucket, count };
     });
-  }
-
-  private collectCourseVideos(course: CourseEntity): VideoItem[] {
-    return course.chapters.flatMap((ch) =>
-      ch.lessons.flatMap((les) => les.videos),
-    );
   }
 
   private buildCourseChapterSummaries(
@@ -1059,14 +1120,6 @@ export class AnalyticsService {
       bypassedNoVideo: lessonVideos.length === 0,
       videos,
     };
-  }
-
-  private computeMean(values: readonly number[]): number | null {
-    if (values.length === 0) {
-      return null;
-    }
-    const sum = values.reduce((acc, v) => acc + v, 0);
-    return this.roundToTwo(sum / values.length);
   }
 
   private roundToTwo(value: number): number {

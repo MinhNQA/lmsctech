@@ -621,4 +621,265 @@ describe('QuizzesService', () => {
       quizzesService.getById(quiz.id, otherLecturer),
     ).rejects.toThrow(ForbiddenException);
   });
+
+  it('enforces >50% quiz pass threshold (score 5.0 -> false, score 5.5 -> true) across results and list DTOs', async () => {
+    const questions = Array.from({ length: 20 }, (_, idx) => ({
+      id: `q-pass-${idx + 1}`,
+      stem: `Question ${idx + 1}`,
+      options: [
+        { id: `opt-pass-${idx + 1}-a`, text: 'Correct', isCorrect: true },
+        { id: `opt-pass-${idx + 1}-b`, text: 'Wrong', isCorrect: false },
+      ],
+    }));
+
+    const created = await quizzesService.create(
+      {
+        classId: 'cls-open',
+        chapterId: 'chp-novideo',
+        title: 'Quiz 20 câu kiểm tra ngưỡng đạt',
+        durationMin: 30,
+        openAt,
+        closeAt,
+        maxAttempts: 2,
+        showAnswersPolicy: 'AFTER_SUBMIT',
+        questions,
+      },
+      lecturer,
+    );
+    const quiz = await quizzesService.publish(created.id, lecturer);
+
+    // Attempt 1: 10/20 => score 5.0 (50%) => passed: false
+    const attempt1 = await quizzesService.startAttempt(quiz.id, student);
+    const answers10 = questions.map((q, idx) => ({
+      questionId: q.id,
+      optionId: idx < 10 ? `opt-pass-${idx + 1}-a` : `opt-pass-${idx + 1}-b`,
+    }));
+    const result1 = await quizzesService.submitAttempt(
+      attempt1.attempt.id,
+      { answers: answers10 },
+      student,
+    );
+    expect(result1.score).toBe(5);
+    expect(result1.scorePercent).toBe(50);
+    expect(result1.passed).toBe(false);
+
+    const summaryAfter1 = await quizzesService.getStudentQuizResults(
+      quiz.id,
+      student,
+    );
+    expect(summaryAfter1.bestScore).toBe(5);
+    expect(summaryAfter1.scorePercent).toBe(50);
+    expect(summaryAfter1.passed).toBe(false);
+
+    // Attempt 2: 11/20 => score 5.5 (55%) => passed: true
+    const attempt2 = await quizzesService.startAttempt(quiz.id, student);
+    const answers11 = questions.map((q, idx) => ({
+      questionId: q.id,
+      optionId: idx < 11 ? `opt-pass-${idx + 1}-a` : `opt-pass-${idx + 1}-b`,
+    }));
+    const result2 = await quizzesService.submitAttempt(
+      attempt2.attempt.id,
+      { answers: answers11 },
+      student,
+    );
+    expect(result2.score).toBe(5.5);
+    expect(result2.scorePercent).toBe(55);
+    expect(result2.passed).toBe(true);
+
+    const fetchedResult2 = await quizzesService.getAttemptResult(
+      attempt2.attempt.id,
+      student,
+    );
+    expect(fetchedResult2.scorePercent).toBe(55);
+    expect(fetchedResult2.passed).toBe(true);
+
+    const summaryAfter2 = await quizzesService.getStudentQuizResults(
+      quiz.id,
+      student,
+    );
+    expect(summaryAfter2.bestScore).toBe(5.5);
+    expect(summaryAfter2.scorePercent).toBe(55);
+    expect(summaryAfter2.passed).toBe(true);
+
+    const studentList = await quizzesService.list(student, 'cls-open');
+    const listedQuiz = studentList.find((q) => q.id === quiz.id)!;
+    expect(listedQuiz.bestScore).toBe(5.5);
+    expect(listedQuiz.scorePercent).toBe(55);
+    expect(listedQuiz.passed).toBe(true);
+  });
+
+  it('locks and unlocks whole class via updateLock, blocks startAttempt & saveAnswers with QUIZ_LOCKED_BY_LECTURER, and records audit log', async () => {
+    const quiz = await createPublishedQuiz({ maxAttempts: 2 });
+    const activeRuntime = await quizzesService.startAttempt(quiz.id, student);
+
+    const lockedDto = await quizzesService.updateLock(
+      quiz.id,
+      { isLockedForClass: true },
+      lecturer,
+    );
+    expect(lockedDto.isLockedForClass).toBe(true);
+    expect(lockedDto.lockedStudentIds).toEqual([]);
+
+    const studentList = await quizzesService.list(student, 'cls-open');
+    const studentQuizItem = studentList.find((q) => q.id === quiz.id)!;
+    expect(studentQuizItem.isLockedForClass).toBe(true);
+    expect(studentQuizItem.isLockedForCurrentStudent).toBe(true);
+    expect(studentQuizItem.lockReason).toBeTruthy();
+    expect(studentQuizItem.lockedStudentIds).toBeUndefined();
+
+    // saveAnswers on existing attempt blocked while locked
+    try {
+      await quizzesService.saveAnswers(
+        activeRuntime.attempt.id,
+        { answers: [{ questionId: 'q-1', optionId: 'opt-1b' }] },
+        student,
+      );
+      fail('Expected QUIZ_LOCKED_BY_LECTURER on saveAnswers');
+    } catch (err) {
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect((err as ForbiddenException).getResponse()).toMatchObject({
+        code: 'QUIZ_LOCKED_BY_LECTURER',
+      });
+    }
+
+    // startAttempt blocked while locked
+    try {
+      await quizzesService.startAttempt(quiz.id, student);
+      fail('Expected QUIZ_LOCKED_BY_LECTURER on startAttempt');
+    } catch (err) {
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect((err as ForbiddenException).getResponse()).toMatchObject({
+        code: 'QUIZ_LOCKED_BY_LECTURER',
+      });
+    }
+
+    // Unlock whole class => saveAnswers & startAttempt work again
+    const unlockedDto = await quizzesService.updateLock(
+      quiz.id,
+      { isLockedForClass: false },
+      lecturer,
+    );
+    expect(unlockedDto.isLockedForClass).toBe(false);
+
+    const saved = await quizzesService.saveAnswers(
+      activeRuntime.attempt.id,
+      { answers: [{ questionId: 'q-1', optionId: 'opt-1b' }] },
+      student,
+    );
+    expect(saved.savedCount).toBe(1);
+
+    const resumed = await quizzesService.startAttempt(quiz.id, student);
+    expect(resumed.attempt.id).toBe(activeRuntime.attempt.id);
+
+    const lockAudits = await persistence.auditLogs.findMany({
+      action: AuditAction.QUIZ_LOCK_UPDATED,
+      targetId: quiz.id,
+    });
+    expect(lockAudits).toHaveLength(2);
+    expect(lockAudits[0].targetType).toBe('quiz');
+    expect(lockAudits[0].oldValue).toEqual({
+      isLockedForClass: false,
+      lockedStudentIds: [],
+    });
+    expect(lockAudits[0].newValue).toEqual({
+      isLockedForClass: true,
+      lockedStudentIds: [],
+    });
+  });
+
+  it('locks and unlocks individual student via updateLock, blocking only locked student with QUIZ_LOCKED_FOR_STUDENT', async () => {
+    await persistence.enrollments.create({
+      id: 'enr-02',
+      classId: 'cls-open',
+      studentId: otherStudent.id,
+      enrolledAt: nowIso,
+    });
+
+    const quiz = await createPublishedQuiz({ maxAttempts: 2 });
+    const studentAttempt = await quizzesService.startAttempt(quiz.id, student);
+
+    // Rejects non-enrolled studentId
+    await expect(
+      quizzesService.updateLock(
+        quiz.id,
+        { studentId: 'usr-not-enrolled', locked: true },
+        lecturer,
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    // Lock only `student`
+    const lockedDto = await quizzesService.updateLock(
+      quiz.id,
+      { studentId: student.id, locked: true },
+      lecturer,
+    );
+    expect(lockedDto.isLockedForClass).toBe(false);
+    expect(lockedDto.lockedStudentIds).toEqual([student.id]);
+
+    // Locked student blocked on saveAnswers and startAttempt
+    try {
+      await quizzesService.saveAnswers(
+        studentAttempt.attempt.id,
+        { answers: [{ questionId: 'q-1', optionId: 'opt-1b' }] },
+        student,
+      );
+      fail('Expected QUIZ_LOCKED_FOR_STUDENT on saveAnswers');
+    } catch (err) {
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect((err as ForbiddenException).getResponse()).toMatchObject({
+        code: 'QUIZ_LOCKED_FOR_STUDENT',
+      });
+    }
+
+    try {
+      await quizzesService.startAttempt(quiz.id, student);
+      fail('Expected QUIZ_LOCKED_FOR_STUDENT on startAttempt');
+    } catch (err) {
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect((err as ForbiddenException).getResponse()).toMatchObject({
+        code: 'QUIZ_LOCKED_FOR_STUDENT',
+      });
+    }
+
+    // Other enrolled student can still start and save answers
+    const otherRuntime = await quizzesService.startAttempt(
+      quiz.id,
+      otherStudent,
+    );
+    const otherSaved = await quizzesService.saveAnswers(
+      otherRuntime.attempt.id,
+      { answers: [{ questionId: 'q-1', optionId: 'opt-1b' }] },
+      otherStudent,
+    );
+    expect(otherSaved.savedCount).toBe(1);
+
+    // Unlock `student` => allowed again
+    const unlockedDto = await quizzesService.updateLock(
+      quiz.id,
+      { studentId: student.id, locked: false },
+      lecturer,
+    );
+    expect(unlockedDto.lockedStudentIds).toEqual([]);
+
+    const savedAfterUnlock = await quizzesService.saveAnswers(
+      studentAttempt.attempt.id,
+      { answers: [{ questionId: 'q-1', optionId: 'opt-1b' }] },
+      student,
+    );
+    expect(savedAfterUnlock.savedCount).toBe(1);
+
+    const audits = await persistence.auditLogs.findMany({
+      action: AuditAction.QUIZ_LOCK_UPDATED,
+      targetId: quiz.id,
+    });
+    expect(audits).toHaveLength(2);
+    expect(audits[0].newValue).toEqual({
+      isLockedForClass: false,
+      lockedStudentIds: [student.id],
+    });
+    expect(audits[1].newValue).toEqual({
+      isLockedForClass: false,
+      lockedStudentIds: [],
+    });
+  });
 });

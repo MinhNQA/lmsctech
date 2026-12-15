@@ -2,6 +2,7 @@ import { Schema } from 'mongoose';
 import {
   AttemptStatus,
   AuditAction,
+  ClassPostType,
   ClassStatus,
   CourseStatus,
   QuizStatus,
@@ -20,6 +21,7 @@ export const COLLECTION_NAMES = {
   quiz_attempts: 'quiz_attempts',
   assignments: 'assignments',
   submissions: 'submissions',
+  class_posts: 'class_posts',
   audit_logs: 'audit_logs',
 } as const;
 
@@ -71,15 +73,26 @@ export const ClassSchema = new Schema(
   {
     id: { type: String, required: true, unique: true },
     code: { type: String, required: true, unique: true },
-    name: { type: String, required: true },
+    name: { type: String, required: true, index: true },
     courseId: { type: String, required: true, index: true },
     subjectCode: { type: String, required: true },
-    termCode: { type: String, required: true },
+    termCode: { type: String, required: true, index: true },
+    year: {
+      type: Number,
+      required: true,
+      default: () => new Date().getFullYear(),
+      index: true,
+    },
     lecturerId: { type: String, required: true, index: true },
     maxStudents: { type: Number, required: true },
     schedule: { type: String },
     description: { type: String },
-    status: { type: String, enum: Object.values(ClassStatus), required: true },
+    status: {
+      type: String,
+      enum: Object.values(ClassStatus),
+      required: true,
+      index: true,
+    },
     closedAt: { type: String, default: null },
     supplementaryUsedBytes: { type: Number, required: true, default: 0 },
     supplementaryMaterials: { type: [Schema.Types.Mixed], default: [] },
@@ -88,6 +101,7 @@ export const ClassSchema = new Schema(
   },
   baseSchemaOptions,
 );
+ClassSchema.index({ year: -1, status: 1, name: 1 });
 
 export const EnrollmentSchema = new Schema(
   {
@@ -141,6 +155,8 @@ export const QuizSchema = new Schema(
       enum: ['AFTER_CLOSE', 'AFTER_SUBMIT', 'NEVER'],
       required: true,
     },
+    isLockedForClass: { type: Boolean, default: false },
+    lockedStudentIds: { type: [String], default: [] },
     extraAttemptGrants: { type: [Schema.Types.Mixed], default: [] },
     questions: { type: [Schema.Types.Mixed], default: [] },
     createdAt: { type: String, required: true },
@@ -250,6 +266,27 @@ export const AuditLogSchema = new Schema(
 AuditLogSchema.index({ createdAt: -1 });
 AuditLogSchema.index({ targetType: 1, targetId: 1 });
 
+export const ClassPostSchema = new Schema(
+  {
+    id: { type: String, required: true, unique: true },
+    classId: { type: String, required: true, index: true },
+    authorId: { type: String, required: true },
+    authorName: { type: String, required: true },
+    authorRole: { type: String, enum: Object.values(UserRole), required: true },
+    type: { type: String, enum: Object.values(ClassPostType), required: true },
+    title: { type: String, required: true },
+    content: { type: String, required: true },
+    deadline: { type: String, default: null },
+    isPinned: { type: Boolean, default: false },
+    attachments: { type: [Schema.Types.Mixed], default: [] },
+    createdAt: { type: String, required: true },
+    updatedAt: { type: String, required: true },
+  },
+  baseSchemaOptions,
+);
+ClassPostSchema.index({ classId: 1, isPinned: -1, createdAt: -1 });
+ClassPostSchema.index({ classId: 1, deadline: 1 });
+
 export const COLLECTION_SCHEMAS: Record<CollectionName, Schema> = {
   users: UserSchema,
   courses: CourseSchema,
@@ -260,5 +297,6 @@ export const COLLECTION_SCHEMAS: Record<CollectionName, Schema> = {
   quiz_attempts: QuizAttemptSchema,
   assignments: AssignmentSchema,
   submissions: SubmissionSchema,
+  class_posts: ClassPostSchema,
   audit_logs: AuditLogSchema,
 };

@@ -38,6 +38,7 @@ const AUDIT_ACTION_META: Record<
   [AuditAction.USER_ROLE_CHANGED]: { label: 'Đổi vai trò', tone: 'warning' },
   [AuditAction.PASSWORD_RESET]: { label: 'Đặt lại mật khẩu', tone: 'danger' },
   [AuditAction.QUIZ_KEY_UPDATED]: { label: 'Sửa đáp án bài kiểm tra', tone: 'sun' },
+  [AuditAction.QUIZ_LOCK_UPDATED]: { label: 'Khóa/mở khóa bài kiểm tra', tone: 'sun' },
   [AuditAction.GRADE_EDITED]: { label: 'Chỉnh sửa điểm', tone: 'brand' },
   [AuditAction.CLASS_CLOSED]: { label: 'Đóng lớp học phần', tone: 'danger' },
 };

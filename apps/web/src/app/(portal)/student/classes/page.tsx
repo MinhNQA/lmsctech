@@ -9,6 +9,7 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  ClipboardCheck,
   Lock,
   PlayCircle,
   RefreshCw,
@@ -27,6 +28,7 @@ export default function StudentClassesPage() {
 
   const [items, setItems] = useState<StudentCourseProgressSummaryDto[]>([]);
   const [search, setSearch] = useState('');
+  const [yearFilter, setYearFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<ClassStatus | ''>('');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -52,9 +54,22 @@ export default function StudentClassesPage() {
     void fetchClasses();
   }, [fetchClasses]);
 
+  const yearOptions = useMemo(() => {
+    const unique = new Set<number>();
+    for (const item of items) {
+      if (typeof item.year === 'number' && !Number.isNaN(item.year)) {
+        unique.add(item.year);
+      }
+    }
+    return Array.from(unique).sort((a, b) => b - a);
+  }, [items]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
+      if (yearFilter && String(item.year) !== yearFilter) {
+        return false;
+      }
       if (statusFilter && item.classStatus !== statusFilter) {
         return false;
       }
@@ -68,7 +83,7 @@ export default function StudentClassesPage() {
         item.lecturerName.toLowerCase().includes(q)
       );
     });
-  }, [items, search, statusFilter]);
+  }, [items, search, statusFilter, yearFilter]);
 
   return (
     <div className="space-y-5">
@@ -94,7 +109,7 @@ export default function StudentClassesPage() {
           </button>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-4">
           <div className="relative sm:col-span-2">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <input
@@ -105,6 +120,19 @@ export default function StudentClassesPage() {
               className="w-full rounded-xl border border-brand-200 bg-brand-50/30 py-2 pl-9 pr-3 text-sm focus:border-brand-600 focus:bg-white focus:outline-none"
             />
           </div>
+
+          <select
+            value={yearFilter}
+            onChange={(e) => setYearFilter(e.target.value)}
+            className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
+          >
+            <option value="">Tất cả năm học</option>
+            {yearOptions.map((y) => (
+              <option key={y} value={String(y)}>
+                Năm {y}
+              </option>
+            ))}
+          </select>
 
           <select
             value={statusFilter}
@@ -119,7 +147,7 @@ export default function StudentClassesPage() {
       </section>
 
       {errorMsg ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {errorMsg}
         </div>
       ) : null}
@@ -127,15 +155,22 @@ export default function StudentClassesPage() {
       {/* Enrolled Class Cards */}
       {filtered.length === 0 && !loading ? (
         <EmptyState
-          title="Bạn chưa được ghi danh vào lớp học phần nào"
-          description="Hãy liên hệ Giáo vụ hoặc chọn tài khoản Sinh viên trong bảng điều khiển mẫu."
+          title="Không tìm thấy lớp học phần phù hợp"
+          description="Bạn chưa được ghi danh vào lớp học phần nào hoặc không có lớp khớp với bộ lọc hiện tại."
           icon={<BookOpen className="h-6 w-6" />}
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {filtered.map((cls) => {
             const isClosed = cls.classStatus === ClassStatus.CLOSED;
-            const percent = Math.min(100, Math.max(0, Math.round(cls.overallVideoPercent)));
+            const completionPct = Math.min(
+              100,
+              Math.max(0, Math.round(cls.completionPercent)),
+            );
+            const videoPct = Math.min(
+              100,
+              Math.max(0, Math.round(cls.videoCompletionPercent)),
+            );
 
             return (
               <article
@@ -144,14 +179,25 @@ export default function StudentClassesPage() {
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
-                      {cls.classCode}
-                    </span>
-                    <StatusBadge
-                      tone={isClosed ? 'neutral' : 'success'}
-                      withDot
-                      label={isClosed ? 'Đã đóng' : 'Đang mở'}
-                    />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+                        {cls.classCode}
+                      </span>
+                      <span className="rounded-lg border border-sun-200 bg-sun-100 px-2 py-0.5 text-[11px] font-semibold text-sun-800">
+                        Năm {cls.year}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge
+                        tone={cls.isCompleted ? 'success' : 'warning'}
+                        withDot
+                        label={cls.isCompleted ? 'Đã hoàn thành' : 'Chưa hoàn thành'}
+                      />
+                      <StatusBadge
+                        tone={isClosed ? 'neutral' : 'brand'}
+                        label={isClosed ? 'Đã đóng' : 'Đang mở'}
+                      />
+                    </div>
                   </div>
 
                   <h3 className="mt-2.5 text-base font-bold text-slate-900">
@@ -174,28 +220,35 @@ export default function StudentClassesPage() {
                     ) : null}
                   </div>
 
-                  {/* Progress bar */}
+                  {/* Completion Progress Bar */}
                   <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/40 p-3">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold text-slate-700">
-                        Tiến độ xem video
+                        Mức độ hoàn thành lớp
                       </span>
                       <span className="font-mono font-bold text-brand-700">
-                        {percent}%
+                        {completionPct}%
                       </span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-brand-100">
                       <div
                         className={`h-full rounded-full transition-all ${
-                          percent >= 80 ? 'bg-brand-600' : 'bg-brand-400'
+                          cls.isCompleted ? 'bg-brand-600' : 'bg-brand-400'
                         }`}
-                        style={{ width: `${percent}%` }}
+                        style={{ width: `${completionPct}%` }}
                       />
                     </div>
-                    <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
                       <span className="inline-flex items-center gap-1">
                         <CheckCircle2 className="h-3.5 w-3.5 text-brand-600" />
-                        Đã mở {cls.chaptersUnlocked}/{cls.totalChapters} chương
+                        Video: <strong className="text-slate-800">{videoPct}%</strong>
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <ClipboardCheck className="h-3.5 w-3.5 text-brand-600" />
+                        Trắc nghiệm đạt (&gt; 50%):{' '}
+                        <strong className="text-slate-800">
+                          {cls.passedQuizzes}/{cls.totalQuizzes}
+                        </strong>
                       </span>
                       {isClosed ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-sun-100 px-2 py-0.5 text-sun-800">

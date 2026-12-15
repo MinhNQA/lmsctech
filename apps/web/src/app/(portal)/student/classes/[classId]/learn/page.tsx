@@ -1,15 +1,12 @@
 'use client';
 
 import {
-  AssignmentListItemDto,
-  ChapterProgressSummaryDto,
   ClassLearningViewDto,
   ClassStatus,
   LessonEntity,
   MaterialItem,
   QuizListItemDto,
   QuizStatus,
-  SubmissionStatus,
   UpdateVideoProgressResponseDto,
   VIDEO_GATE_THRESHOLD_PERCENT,
   VideoProgressDetailDto,
@@ -22,20 +19,20 @@ import {
   ClipboardCheck,
   Clock,
   Download,
-  FileCheck2,
   FileText,
   Film,
   ListTree,
   Loader2,
   Lock,
+  MessageSquareText,
   PlayCircle,
   ShieldCheck,
-  Unlock,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ClassForumSection } from '@/components/classes/ClassForumSection';
 import { IntervalVideoPlayer } from '@/components/learning/IntervalVideoPlayer';
 import { EmptyState } from '@/components/shell/EmptyState';
 import { StatusBadge } from '@/components/shell/StatusBadge';
@@ -45,43 +42,7 @@ import { resolveApiAssetUrl } from '@/lib/data-provider/rest-api.provider';
 import { ClientApiError } from '@/lib/data-provider/types';
 import { formatBytes } from '@/lib/format';
 
-function getQuizGateText(chapter: ChapterProgressSummaryDto): {
-  label: string;
-  tone: 'success' | 'warning' | 'info';
-} {
-  if (chapter.bypassedNoVideo || chapter.videoCount === 0) {
-    return {
-      label: 'Không yêu cầu video',
-      tone: 'info',
-    };
-  }
-  if (chapter.quizUnlocked) {
-    return {
-      label: `Đã mở khóa (≥ ${VIDEO_GATE_THRESHOLD_PERCENT}%)`,
-      tone: 'success',
-    };
-  }
-  return {
-    label: `Đã xem ${Math.round(chapter.percent)}%, cần tối thiểu ${VIDEO_GATE_THRESHOLD_PERCENT}%`,
-    tone: 'warning',
-  };
-}
-
-function getSubmissionStatusBadge(status?: SubmissionStatus | null): {
-  label: string;
-  tone: 'neutral' | 'info' | 'warning' | 'success';
-} {
-  switch (status) {
-    case SubmissionStatus.DA_CO_DIEM:
-      return { label: 'Đã có điểm', tone: 'success' };
-    case SubmissionStatus.CHO_CHAM:
-      return { label: 'Chờ chấm', tone: 'warning' };
-    case SubmissionStatus.DA_NOP:
-      return { label: 'Đã nộp', tone: 'info' };
-    default:
-      return { label: 'Chưa nộp', tone: 'neutral' };
-  }
-}
+type LearnTab = 'learn' | 'forum';
 
 export default function StudentClassLearnPage() {
   const params = useParams<{ classId: string }>();
@@ -93,14 +54,36 @@ export default function StudentClassLearnPage() {
     null,
   );
   const [quizzes, setQuizzes] = useState<QuizListItemDto[]>([]);
-  const [assignments, setAssignments] = useState<AssignmentListItemDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const [activeTab, setActiveTab] = useState<LearnTab>('learn');
   const [selectedChapterId, setSelectedChapterId] = useState<string>('');
   const [selectedLessonId, setSelectedLessonId] = useState<string>('');
   const [selectedVideoId, setSelectedVideoId] = useState<string>('');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  // Safely read query params (?tab=forum&chapterId=...&lessonId=...) without bare useSearchParams()
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const query = new URLSearchParams(window.location.search);
+    const tabParam = query.get('tab');
+    if (tabParam === 'forum') {
+      setActiveTab('forum');
+    } else if (tabParam === 'learn') {
+      setActiveTab('learn');
+    }
+    const chapterParam = query.get('chapterId');
+    const lessonParam = query.get('lessonId');
+    if (chapterParam) {
+      setSelectedChapterId(chapterParam);
+    }
+    if (lessonParam) {
+      setSelectedLessonId(lessonParam);
+    }
+  }, []);
 
   const loadLearningView = useCallback(async () => {
     if (!classId) {
@@ -109,32 +92,55 @@ export default function StudentClassLearnPage() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [data, quizList, assignmentList] = await Promise.all([
+      const [data, quizList] = await Promise.all([
         provider.progress.getClassLearningView(classId),
         provider.quizzes.list({ classId }).catch(() => [] as QuizListItemDto[]),
-        provider.assignments
-          .list({ classId })
-          .catch(() => [] as AssignmentListItemDto[]),
       ]);
       setLearningView(data);
       setQuizzes(quizList);
-      setAssignments(assignmentList);
 
-      // Select initial chapter / lesson / video
-      const firstChapter = data.chapters[0];
-      if (firstChapter) {
-        setSelectedChapterId((prev) => prev || firstChapter.chapterId);
-        const firstVideo = firstChapter.videos[0];
-        if (firstVideo) {
-          setSelectedLessonId((prev) => prev || firstVideo.lessonId);
-          setSelectedVideoId((prev) => prev || firstVideo.videoId);
-        } else {
-          const courseChapter = data.course.chapters.find(
-            (c) => c.id === firstChapter.chapterId,
+      const query =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search)
+          : new URLSearchParams();
+      const targetChapterId = query.get('chapterId') ?? '';
+      const targetLessonId = query.get('lessonId') ?? '';
+
+      const targetChapter =
+        (targetChapterId
+          ? data.chapters.find((c) => c.chapterId === targetChapterId)
+          : undefined) ?? data.chapters[0];
+
+      if (targetChapter) {
+        setSelectedChapterId((prev) => targetChapterId || prev || targetChapter.chapterId);
+
+        const courseChapter = data.course.chapters.find(
+          (c) => c.id === targetChapter.chapterId,
+        );
+        const targetLesson =
+          (targetLessonId
+            ? courseChapter?.lessons.find((l) => l.id === targetLessonId)
+            : undefined) ?? courseChapter?.lessons[0];
+
+        if (targetLesson) {
+          setSelectedLessonId((prev) => targetLessonId || prev || targetLesson.id);
+          const matchingVideo = targetChapter.videos.find(
+            (v) => v.lessonId === targetLesson.id,
           );
-          const firstLesson = courseChapter?.lessons[0];
-          if (firstLesson) {
-            setSelectedLessonId((prev) => prev || firstLesson.id);
+          const fallbackVideo = targetChapter.videos[0];
+          const chosenVideoId =
+            matchingVideo?.videoId ??
+            targetLesson.videos[0]?.id ??
+            fallbackVideo?.videoId ??
+            '';
+          setSelectedVideoId((prev) =>
+            targetLessonId ? chosenVideoId : prev || chosenVideoId,
+          );
+        } else {
+          const firstVideo = targetChapter.videos[0];
+          if (firstVideo) {
+            setSelectedLessonId((prev) => prev || firstVideo.lessonId);
+            setSelectedVideoId((prev) => prev || firstVideo.videoId);
           }
         }
       }
@@ -147,7 +153,7 @@ export default function StudentClassLearnPage() {
     } finally {
       setLoading(false);
     }
-  }, [classId, provider.assignments, provider.progress, provider.quizzes]);
+  }, [classId, provider.progress, provider.quizzes]);
 
   useEffect(() => {
     void loadLearningView();
@@ -221,12 +227,27 @@ export default function StudentClassLearnPage() {
     if (!selectedChapterSummary) {
       return null;
     }
-    return (
-      selectedChapterSummary.videos.find((v) => v.videoId === selectedVideoId) ??
-      selectedChapterSummary.videos[0] ??
-      null
-    );
-  }, [selectedChapterSummary, selectedVideoId]);
+    if (selectedVideoId) {
+      const exact = selectedChapterSummary.videos.find(
+        (v) => v.videoId === selectedVideoId,
+      );
+      if (exact) {
+        return exact;
+      }
+    }
+    if (selectedLesson) {
+      const lessonVideo = selectedChapterSummary.videos.find(
+        (v) => v.lessonId === selectedLesson.id,
+      );
+      if (lessonVideo) {
+        return lessonVideo;
+      }
+      if (selectedLesson.videos.length === 0) {
+        return null;
+      }
+    }
+    return selectedChapterSummary.videos[0] ?? null;
+  }, [selectedChapterSummary, selectedLesson, selectedVideoId]);
 
   const handleDownloadLessonMaterial = async (material: MaterialItem) => {
     if (!learningView) {
@@ -283,29 +304,43 @@ export default function StudentClassLearnPage() {
     );
   }
 
-  const { classInfo, course, chapters, overallVideoPercent, supplementaryMaterials } =
-    learningView;
+  const {
+    classInfo,
+    course,
+    chapters,
+    overallVideoPercent,
+    completionPercent,
+    passedQuizzes,
+    totalQuizzes,
+    isCompleted,
+    supplementaryMaterials,
+  } = learningView;
   const isClosed = classInfo.status === ClassStatus.CLOSED;
 
   const renderCurriculumTree = (isMobile: boolean) => (
     <div className="space-y-3">
       <div className="rounded-xl border border-brand-100 bg-brand-50/40 p-3">
         <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-          <span>Tổng tiến độ video lớp</span>
+          <span>Tiến độ hoàn thành lớp</span>
           <span className="font-mono text-brand-700">
-            {Math.round(overallVideoPercent)}%
+            {Math.round(completionPercent)}%
           </span>
         </div>
         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-brand-100">
           <div
             className="h-full rounded-full bg-brand-600 transition-all"
-            style={{ width: `${Math.min(100, Math.round(overallVideoPercent))}%` }}
+            style={{ width: `${Math.min(100, Math.round(completionPercent))}%` }}
           />
+        </div>
+        <div className="mt-2 flex items-center justify-between text-[11px] text-slate-600">
+          <span>Video: {Math.round(overallVideoPercent)}%</span>
+          <span>
+            Trắc nghiệm đạt: {passedQuizzes}/{totalQuizzes}
+          </span>
         </div>
       </div>
 
       {chapters.map((chapter, idx) => {
-        const gate = getQuizGateText(chapter);
         const courseChapter = course.chapters.find((c) => c.id === chapter.chapterId);
         const lessons = [...(courseChapter?.lessons ?? [])].sort(
           (a, b) => a.order - b.order,
@@ -346,14 +381,11 @@ export default function StudentClassLearnPage() {
                 </span>
               </div>
 
-              <div className="mt-1.5">
-                <StatusBadge
-                  tone={gate.tone}
-                  withDot
-                  label={gate.label}
-                  className="text-[11px]"
-                />
-              </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                {chapter.bypassedNoVideo || chapter.videoCount === 0
+                  ? 'Chương tài liệu'
+                  : `${Math.round(chapter.percent)}% đã xem`}
+              </p>
             </button>
 
             <ul className="mt-2.5 space-y-1 border-t border-slate-100 pt-2">
@@ -413,7 +445,7 @@ export default function StudentClassLearnPage() {
                                   <span className="truncate">{v.title}</span>
                                 </span>
                                 <span className="shrink-0 font-mono text-[10px]">
-                                  {Math.round(vProgress?.percent ?? 0)}%
+                                  {Math.round(vProgress?.percent ?? 0)}% đã xem
                                 </span>
                               </button>
                             </li>
@@ -430,10 +462,6 @@ export default function StudentClassLearnPage() {
       })}
     </div>
   );
-
-  const selectedGate = selectedChapterSummary
-    ? getQuizGateText(selectedChapterSummary)
-    : null;
 
   return (
     <div className="space-y-5">
@@ -452,9 +480,18 @@ export default function StudentClassLearnPage() {
               <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
                 {classInfo.code}
               </span>
+              {classInfo.year ? (
+                <span className="rounded-lg border border-sun-200 bg-sun-100 px-2 py-0.5 text-[11px] font-semibold text-sun-800">
+                  Năm {classInfo.year}
+                </span>
+              ) : null}
               <StatusBadge
-                tone={isClosed ? 'neutral' : 'success'}
+                tone={isCompleted ? 'success' : 'warning'}
                 withDot
+                label={isCompleted ? 'Đã hoàn thành' : 'Đang học'}
+              />
+              <StatusBadge
+                tone={isClosed ? 'neutral' : 'brand'}
                 label={isClosed ? 'Đã đóng' : 'Đang mở'}
               />
             </div>
@@ -467,13 +504,43 @@ export default function StudentClassLearnPage() {
             </p>
           </div>
 
+          {activeTab === 'learn' ? (
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 self-start rounded-xl border border-brand-300 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-800 lg:hidden"
+            >
+              <ListTree className="h-4 w-4" />
+              <span>Mục lục chương &amp; bài học</span>
+            </button>
+          ) : null}
+        </div>
+
+        {/* Designo Tab Switcher */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-brand-100 pt-3">
           <button
             type="button"
-            onClick={() => setMobileDrawerOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 self-start rounded-xl border border-brand-300 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-800 lg:hidden"
+            onClick={() => setActiveTab('learn')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              activeTab === 'learn'
+                ? 'bg-brand-600 text-white shadow-sm'
+                : 'border border-brand-200 bg-brand-50/40 text-brand-800 hover:bg-brand-100'
+            }`}
           >
-            <ListTree className="h-4 w-4" />
-            <span>Mục lục chương &amp; bài học</span>
+            <PlayCircle className="h-4 w-4" />
+            <span>Bài học &amp; Trắc nghiệm</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('forum')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              activeTab === 'forum'
+                ? 'bg-brand-600 text-white shadow-sm'
+                : 'border border-brand-200 bg-brand-50/40 text-brand-800 hover:bg-brand-100'
+            }`}
+          >
+            <MessageSquareText className="h-4 w-4" />
+            <span>Diễn đàn / Thông báo</span>
           </button>
         </div>
 
@@ -482,224 +549,245 @@ export default function StudentClassLearnPage() {
             <Lock className="h-4 w-4 shrink-0 text-sun-700" />
             <span>
               <strong>Lớp đã đóng — Chế độ chỉ xem:</strong> Bạn vẫn có thể xem
-              lại video bài giảng và tải tài liệu, nhưng hệ thống không ghi nhận thêm
+              lại video bài giảng, tải tài liệu và đọc diễn đàn, nhưng hệ thống không ghi nhận thêm
               tiến độ mới.
             </span>
           </div>
         ) : null}
       </section>
 
-      {/* Main Split: Curriculum Tree Sidebar + Player & Materials */}
-      <div className="flex flex-col gap-5 lg:flex-row">
-        {/* Desktop Sidebar */}
-        <aside className="hidden w-80 shrink-0 lg:block xl:w-96">
-          <div className="sticky top-4 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
-            <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
-              <ListTree className="h-4 w-4 text-brand-600" />
-              <span>Đề cương &amp; Tiến độ video</span>
-            </h3>
-            {renderCurriculumTree(false)}
-          </div>
-        </aside>
+      {activeTab === 'forum' ? (
+        <ClassForumSection classId={classId} mode="student" isClosed={isClosed} />
+      ) : (
+        /* Main Split: Curriculum Tree Sidebar + Player & Materials */
+        <div className="flex flex-col gap-5 lg:flex-row">
+          {/* Desktop Sidebar */}
+          <aside className="hidden w-80 shrink-0 lg:block xl:w-96">
+            <div className="sticky top-4 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
+                <ListTree className="h-4 w-4 text-brand-600" />
+                <span>Đề cương &amp; Tiến độ video</span>
+              </h3>
+              {renderCurriculumTree(false)}
+            </div>
+          </aside>
 
-        {/* Mobile Curriculum Drawer */}
-        {mobileDrawerOpen ? (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
-            <div
-              className="fixed inset-0 bg-slate-900/50"
-              onClick={() => setMobileDrawerOpen(false)}
-              aria-hidden="true"
-            />
-            <aside className="relative z-10 h-full w-80 max-w-full overflow-y-auto bg-white p-4 shadow-xl">
-              <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-                <h3 className="text-sm font-bold text-slate-900">
-                  Mục lục chương &amp; bài học
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setMobileDrawerOpen(false)}
-                  className="rounded p-1 text-slate-500 hover:bg-slate-100"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              {renderCurriculumTree(true)}
-            </aside>
-          </div>
-        ) : null}
-
-        {/* Learning Workspace */}
-        <div className="min-w-0 flex-1 space-y-5">
-          {/* Selected Chapter Quiz Gate Status Card */}
-          {selectedChapterSummary && selectedGate ? (
-            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)] sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3">
-                <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                    selectedChapterSummary.quizUnlocked
-                      ? 'bg-brand-100 text-brand-700'
-                      : 'bg-sun-100 text-sun-800'
-                  }`}
-                >
-                  {selectedChapterSummary.quizUnlocked ? (
-                    <Unlock className="h-5 w-5" />
-                  ) : (
-                    <Lock className="h-5 w-5" />
-                  )}
-                </div>
-                <div>
+          {/* Mobile Curriculum Drawer */}
+          {mobileDrawerOpen ? (
+            <div className="fixed inset-0 z-50 flex lg:hidden">
+              <div
+                className="fixed inset-0 bg-slate-900/50"
+                onClick={() => setMobileDrawerOpen(false)}
+                aria-hidden="true"
+              />
+              <aside className="relative z-10 h-full w-80 max-w-full overflow-y-auto bg-white p-4 shadow-xl">
+                <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
                   <h3 className="text-sm font-bold text-slate-900">
-                    {selectedChapterSummary.chapterTitle}
+                    Mục lục chương &amp; bài học
                   </h3>
-                  <p className="mt-0.5 text-xs text-slate-600">
-                    {selectedChapterSummary.bypassedNoVideo ||
-                    selectedChapterSummary.videoCount === 0 ? (
-                      <span className="font-medium text-brand-700">
-                        Chương này không có video — Bài kiểm tra luôn sẵn sàng.
-                      </span>
-                    ) : selectedChapterSummary.quizUnlocked ? (
-                      <span className="font-medium text-brand-700">
-                        Đạt {Math.round(selectedChapterSummary.percent)}% — Đã mở khóa bài kiểm tra!
-                      </span>
-                    ) : (
-                      <span className="font-medium text-sun-800">
-                        Bạn đã xem {Math.round(selectedChapterSummary.percent)}%, cần tối thiểu{' '}
-                        {VIDEO_GATE_THRESHOLD_PERCENT}% để mở khóa bài kiểm tra.
-                      </span>
-                    )}
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setMobileDrawerOpen(false)}
+                    className="rounded p-1 text-slate-500 hover:bg-slate-100"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
                 </div>
-              </div>
-              <StatusBadge tone={selectedGate.tone} withDot label={selectedGate.label} />
+                {renderCurriculumTree(true)}
+              </aside>
             </div>
           ) : null}
 
-          {/* Video Player or No-Video Notice */}
-          {selectedVideo ? (
-            <IntervalVideoPlayer
-              video={selectedVideo}
-              classId={classInfo.id}
-              courseId={course.id}
-              chapterId={selectedChapterSummary?.chapterId ?? ''}
-              readOnly={isClosed}
-              onProgressUpdated={handleProgressUpdated}
-            />
-          ) : (
-            <div className="rounded-2xl border border-brand-200 bg-brand-50/70 p-6 text-center">
-              <ShieldCheck className="mx-auto h-8 w-8 text-brand-600" />
-              <h3 className="mt-2 text-sm font-bold text-slate-900">
-                {selectedLesson
-                  ? `${selectedLesson.title} — Bài học dạng tài liệu`
-                  : 'Không có video trong bài học này'}
-              </h3>
-              <p className="mt-1 text-xs text-slate-600">
-                Bài học này không yêu cầu xem video. Hãy đọc các tài liệu học tập bên dưới để
-                nắm vững kiến thức.
-              </p>
+          {/* Learning Workspace */}
+          <div className="min-w-0 flex-1 space-y-5">
+            {/* Selected Chapter Video Progress Card */}
+            {selectedChapterSummary ? (
+              <div className="flex flex-col justify-between gap-3 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)] sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3">
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                      selectedChapterSummary.quizUnlocked ||
+                      selectedChapterSummary.bypassedNoVideo ||
+                      selectedChapterSummary.videoCount === 0
+                        ? 'bg-brand-100 text-brand-700'
+                        : 'bg-sun-100 text-sun-800'
+                    }`}
+                  >
+                    {selectedChapterSummary.quizUnlocked ||
+                    selectedChapterSummary.bypassedNoVideo ||
+                    selectedChapterSummary.videoCount === 0 ? (
+                      <CheckCircle2 className="h-5 w-5" />
+                    ) : (
+                      <Clock className="h-5 w-5" />
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      {selectedChapterSummary.chapterTitle}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      {selectedChapterSummary.bypassedNoVideo ||
+                      selectedChapterSummary.videoCount === 0 ? (
+                        <span className="font-medium text-brand-700">
+                          Chương này không có video — Bạn có thể xem tài liệu và làm bài kiểm tra bất cứ lúc nào.
+                        </span>
+                      ) : selectedChapterSummary.quizUnlocked ? (
+                        <span className="font-medium text-brand-700">
+                          Đã xem {Math.round(selectedChapterSummary.percent)}% video — Đủ điều kiện làm bài kiểm tra của chương!
+                        </span>
+                      ) : (
+                        <span className="font-medium text-sun-800">
+                          Đã xem {Math.round(selectedChapterSummary.percent)}% video. Hãy xem tối thiểu{' '}
+                          {VIDEO_GATE_THRESHOLD_PERCENT}% để hoàn thành video chương và làm bài kiểm tra.
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <StatusBadge
+                  tone={
+                    selectedChapterSummary.bypassedNoVideo ||
+                    selectedChapterSummary.videoCount === 0
+                      ? 'info'
+                      : selectedChapterSummary.quizUnlocked
+                        ? 'success'
+                        : 'warning'
+                  }
+                  withDot
+                  label={
+                    selectedChapterSummary.bypassedNoVideo ||
+                    selectedChapterSummary.videoCount === 0
+                      ? 'Chương tài liệu'
+                      : `${Math.round(selectedChapterSummary.percent)}% đã xem`
+                  }
+                />
+              </div>
+            ) : null}
+
+            {/* Video Player or No-Video Notice */}
+            {selectedVideo ? (
+              <IntervalVideoPlayer
+                video={selectedVideo}
+                classId={classInfo.id}
+                courseId={course.id}
+                chapterId={selectedChapterSummary?.chapterId ?? ''}
+                readOnly={isClosed}
+                onProgressUpdated={handleProgressUpdated}
+              />
+            ) : (
+              <div className="rounded-2xl border border-brand-200 bg-brand-50/70 p-6 text-center">
+                <ShieldCheck className="mx-auto h-8 w-8 text-brand-600" />
+                <h3 className="mt-2 text-sm font-bold text-slate-900">
+                  {selectedLesson
+                    ? `${selectedLesson.title} — Bài học dạng tài liệu`
+                    : 'Không có video trong bài học này'}
+                </h3>
+                <p className="mt-1 text-xs text-slate-600">
+                  Bài học này không yêu cầu xem video. Hãy đọc các tài liệu học tập bên dưới để
+                  nắm vững kiến thức.
+                </p>
+              </div>
+            )}
+
+            {/* Lesson Materials & Class Supplementary Materials */}
+            <div className="grid gap-5 md:grid-cols-2">
+              {/* Lesson Materials */}
+              <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <FileText className="h-4 w-4 text-brand-600" />
+                  <span>
+                    Tài liệu bài học ({selectedLesson?.materials.length ?? 0})
+                  </span>
+                </h3>
+
+                {!selectedLesson || selectedLesson.materials.length === 0 ? (
+                  <p className="mt-3 text-xs text-slate-500">
+                    Bài học này chưa có tài liệu đính kèm.
+                  </p>
+                ) : (
+                  <ul className="mt-3 space-y-2">
+                    {selectedLesson.materials.map((mat) => (
+                      <li
+                        key={mat.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-brand-100 bg-brand-50/40 p-2.5 text-xs"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-slate-900">
+                            {mat.title}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {formatBytes(mat.sizeBytes)} · {mat.downloadCount} lượt tải
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleDownloadLessonMaterial(mat)}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Tải</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              {/* Class Supplementary Materials */}
+              <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <CheckCircle2 className="h-4 w-4 text-brand-600" />
+                  <span>
+                    Tài liệu bổ trợ của Giảng viên ({supplementaryMaterials.length})
+                  </span>
+                </h3>
+
+                {supplementaryMaterials.length === 0 ? (
+                  <p className="mt-3 text-xs text-slate-500">
+                    Giảng viên chưa đăng tải tài liệu bổ trợ nào cho lớp này.
+                  </p>
+                ) : (
+                  <ul className="mt-3 space-y-2">
+                    {supplementaryMaterials.map((mat) => (
+                      <li
+                        key={mat.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-sun-200 bg-sun-50/50 p-2.5 text-xs"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-slate-900">
+                            {mat.title}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {formatBytes(mat.sizeBytes)}
+                            {mat.uploadedAt
+                              ? ` · ${new Date(mat.uploadedAt).toLocaleDateString('vi-VN')}`
+                              : ''}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadSupplementMaterial(mat)}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Tải</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </div>
-          )}
 
-          {/* Lesson Materials & Class Supplementary Materials */}
-          <div className="grid gap-5 md:grid-cols-2">
-            {/* Lesson Materials */}
-            <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <FileText className="h-4 w-4 text-brand-600" />
-                <span>
-                  Tài liệu bài học ({selectedLesson?.materials.length ?? 0})
-                </span>
-              </h3>
-
-              {!selectedLesson || selectedLesson.materials.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-500">
-                  Bài học này chưa có tài liệu đính kèm.
-                </p>
-              ) : (
-                <ul className="mt-3 space-y-2">
-                  {selectedLesson.materials.map((mat) => (
-                    <li
-                      key={mat.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-brand-100 bg-brand-50/40 p-2.5 text-xs"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-slate-900">
-                          {mat.title}
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          {formatBytes(mat.sizeBytes)} · {mat.downloadCount} lượt tải
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void handleDownloadLessonMaterial(mat)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>Tải</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            {/* Class Supplementary Materials */}
-            <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <CheckCircle2 className="h-4 w-4 text-brand-600" />
-                <span>
-                  Tài liệu bổ trợ của Giảng viên ({supplementaryMaterials.length})
-                </span>
-              </h3>
-
-              {supplementaryMaterials.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-500">
-                  Giảng viên chưa đăng tải tài liệu bổ trợ nào cho lớp này.
-                </p>
-              ) : (
-                <ul className="mt-3 space-y-2">
-                  {supplementaryMaterials.map((mat) => (
-                    <li
-                      key={mat.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-sun-200 bg-sun-50/50 p-2.5 text-xs"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-slate-900">
-                          {mat.title}
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          {formatBytes(mat.sizeBytes)}
-                          {mat.uploadedAt
-                            ? ` · ${new Date(mat.uploadedAt).toLocaleDateString('vi-VN')}`
-                            : ''}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadSupplementMaterial(mat)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>Tải</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
-
-          {/* Quizzes & Assignments */}
-          <div className="grid gap-5 md:grid-cols-2">
             {/* Chapter Quizzes */}
             <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
                   <ClipboardCheck className="h-4 w-4 text-brand-600" />
                   <span>Bài kiểm tra trắc nghiệm ({quizzes.length})</span>
                 </h3>
-                <span className="rounded-full bg-sun-100 px-2 py-0.5 text-[11px] font-medium text-sun-800">
-                  Mở khóa ở {VIDEO_GATE_THRESHOLD_PERCENT}%
+                <span className="rounded-full bg-sun-100 px-2.5 py-0.5 text-[11px] font-medium text-sun-800">
+                  Cần xem ≥ {VIDEO_GATE_THRESHOLD_PERCENT}% video chương &amp; đạt &gt; 50% điểm
                 </span>
               </div>
 
@@ -708,7 +796,7 @@ export default function StudentClassLearnPage() {
                   Lớp học phần này chưa có bài kiểm tra trắc nghiệm nào được mở.
                 </p>
               ) : (
-                <ul className="mt-3 space-y-2.5">
+                <ul className="mt-3 grid gap-3 md:grid-cols-2">
                   {quizzes.map((quiz) => {
                     const chSummary = chapters.find(
                       (c) => c.chapterId === quiz.chapterId,
@@ -719,6 +807,7 @@ export default function StudentClassLearnPage() {
                         quiz.videoGateUnlocked ||
                         quiz.bypassedNoVideo,
                     );
+                    const isLecturerLocked = Boolean(quiz.isLockedForCurrentStudent);
                     const nowMs = Date.now();
                     const openMs = new Date(quiz.openAt).getTime();
                     const closeMs = new Date(quiz.closeAt).getTime();
@@ -736,22 +825,36 @@ export default function StudentClassLearnPage() {
                       attemptsUsed < allowedAttempts ||
                       Boolean(quiz.activeAttemptId);
                     const canStart =
-                      !isClosed && isGateUnlocked && isInWindow && hasAttemptsLeft;
+                      !isClosed &&
+                      !isLecturerLocked &&
+                      isGateUnlocked &&
+                      isInWindow &&
+                      hasAttemptsLeft;
                     const isSelectedChapterQuiz =
                       selectedChapterSummary?.chapterId === quiz.chapterId;
 
-                    const lockReasonMessage = !isGateUnlocked
-                      ? `Bạn cần hoàn thành tối thiểu ${VIDEO_GATE_THRESHOLD_PERCENT}% thời lượng video của chương này để mở khóa bài kiểm tra.`
-                      : isClosed
-                        ? 'Lớp học phần đã đóng, không thể thực hiện bài kiểm tra.'
-                        : !isInWindow
-                          ? 'Bài kiểm tra hiện chưa mở hoặc đã hết thời gian mở đề.'
-                          : 'Bạn đã sử dụng hết số lượt làm bài cho phép.';
+                    const lockReasonMessage = isLecturerLocked
+                      ? quiz.lockReason ||
+                        'Bài kiểm tra này hiện đang bị giảng viên khóa.'
+                      : !isGateUnlocked
+                        ? `Bạn cần xem tối thiểu ${VIDEO_GATE_THRESHOLD_PERCENT}% thời lượng video của chương này trước khi làm bài kiểm tra.`
+                        : isClosed
+                          ? 'Lớp học phần đã đóng, không thể thực hiện bài kiểm tra.'
+                          : !isInWindow
+                            ? 'Bài kiểm tra hiện chưa mở hoặc đã hết thời gian mở đề.'
+                            : 'Bạn đã sử dụng hết số lượt làm bài cho phép.';
+
+                    const scorePct =
+                      quiz.scorePercent !== null && quiz.scorePercent !== undefined
+                        ? Math.round(quiz.scorePercent)
+                        : quiz.bestScore !== null && quiz.bestScore !== undefined
+                          ? Math.round((quiz.bestScore / 10) * 100)
+                          : null;
 
                     return (
                       <li
                         key={quiz.id}
-                        className={`rounded-xl border p-3 text-xs ${
+                        className={`rounded-xl border p-3.5 text-xs ${
                           isSelectedChapterQuiz
                             ? 'border-brand-300 bg-brand-50/40'
                             : 'border-slate-200 bg-slate-50/50'
@@ -765,11 +868,32 @@ export default function StudentClassLearnPage() {
                               {quiz.durationMin} phút
                             </p>
                           </div>
-                          <StatusBadge
-                            tone={isGateUnlocked ? 'success' : 'warning'}
-                            withDot
-                            label={isGateUnlocked ? 'Đã mở khóa' : 'Chưa mở khóa'}
-                          />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {isLecturerLocked ? (
+                              <StatusBadge
+                                tone="danger"
+                                withDot
+                                label="Đang bị khóa"
+                              />
+                            ) : null}
+                            <StatusBadge
+                              tone={
+                                quiz.passed
+                                  ? 'success'
+                                  : attemptsUsed > 0
+                                    ? 'warning'
+                                    : 'neutral'
+                              }
+                              withDot
+                              label={
+                                quiz.passed
+                                  ? 'Đã hoàn thành'
+                                  : attemptsUsed > 0
+                                    ? 'Chưa đạt'
+                                    : 'Chưa làm'
+                              }
+                            />
+                          </div>
                         </div>
 
                         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
@@ -782,12 +906,19 @@ export default function StudentClassLearnPage() {
                           {quiz.bestScore !== null && quiz.bestScore !== undefined ? (
                             <span className="inline-flex items-center gap-1 font-semibold text-brand-700">
                               <Award className="h-3.5 w-3.5" />
-                              Điểm cao nhất: {quiz.bestScore}/10
+                              Cao nhất: {quiz.bestScore}/10
+                              {scorePct !== null ? ` (${scorePct}%)` : ''}
                             </span>
                           ) : null}
                         </div>
 
-                        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        {isLecturerLocked && quiz.lockReason ? (
+                          <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700">
+                            {quiz.lockReason}
+                          </p>
+                        ) : null}
+
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
                           {canStart ? (
                             <Link
                               href={`/student/classes/${classId}/quizzes/${quiz.id}/attempt${
@@ -807,18 +938,31 @@ export default function StudentClassLearnPage() {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => toast.error(lockReasonMessage, 'Không thể bắt đầu làm bài')}
-                              className="inline-flex items-center gap-1 rounded-xl border border-sun-300 bg-sun-50 px-2.5 py-1.5 text-[11px] font-medium text-sun-800 transition hover:bg-sun-100"
+                              onClick={() =>
+                                toast.error(
+                                  lockReasonMessage,
+                                  isLecturerLocked
+                                    ? 'Bài kiểm tra đang bị khóa'
+                                    : 'Không thể bắt đầu làm bài',
+                                )
+                              }
+                              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition ${
+                                isLecturerLocked
+                                  ? 'border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100'
+                                  : 'border-sun-300 bg-sun-50 text-sun-800 hover:bg-sun-100'
+                              }`}
                             >
                               <Lock className="h-3 w-3" />
                               <span>
-                                {!isGateUnlocked
-                                  ? `Cần ${VIDEO_GATE_THRESHOLD_PERCENT}% video`
-                                  : isClosed
-                                    ? 'Lớp đã đóng'
-                                    : !isInWindow
-                                      ? 'Ngoài thời gian mở đề'
-                                      : 'Hết lượt làm bài'}
+                                {isLecturerLocked
+                                  ? 'Đang bị khóa'
+                                  : !isGateUnlocked
+                                    ? `Cần ${VIDEO_GATE_THRESHOLD_PERCENT}% video`
+                                    : isClosed
+                                      ? 'Lớp đã đóng'
+                                      : !isInWindow
+                                        ? 'Ngoài thời gian mở đề'
+                                        : 'Hết lượt làm bài'}
                               </span>
                             </button>
                           )}
@@ -837,89 +981,9 @@ export default function StudentClassLearnPage() {
                 </ul>
               )}
             </section>
-
-            {/* Class Assignments */}
-            <section className="rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <FileCheck2 className="h-4 w-4 text-brand-600" />
-                  <span>Bài tập Tự luận ({assignments.length})</span>
-                </h3>
-                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700">
-                  Nộp 1 lần duy nhất
-                </span>
-              </div>
-
-              {assignments.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-500">
-                  Giảng viên chưa giao bài tập tự luận nào cho lớp này.
-                </p>
-              ) : (
-                <ul className="mt-3 space-y-2.5">
-                  {assignments.map((asg) => {
-                    const sub = asg.mySubmission;
-                    const badge = getSubmissionStatusBadge(sub?.status);
-                    const deadlineLabel = new Date(asg.deadline).toLocaleString(
-                      'vi-VN',
-                    );
-
-                    return (
-                      <li
-                        key={asg.id}
-                        className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 text-xs"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <p className="font-bold text-slate-900">{asg.title}</p>
-                            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
-                              <Clock className="h-3 w-3 shrink-0" />
-                              <span>Hạn nộp: {deadlineLabel}</span>
-                            </p>
-                          </div>
-                          <StatusBadge
-                            tone={badge.tone}
-                            withDot
-                            label={badge.label}
-                          />
-                        </div>
-
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
-                          {asg.isPastDeadline ? (
-                            <span className="font-medium text-rose-700">
-                              Đã quá hạn nộp bài
-                            </span>
-                          ) : (
-                            <span className="font-medium text-brand-700">
-                              Đang mở nộp bài
-                            </span>
-                          )}
-                          {sub?.isPublished ? (
-                            <span className="rounded-full bg-brand-100 px-2 py-0.5 font-semibold text-brand-800">
-                              {sub.isAbsent
-                                ? 'Điểm: Vắng'
-                                : `Điểm: ${sub.score ?? 0}/10`}
-                            </span>
-                          ) : null}
-                        </div>
-
-                        <div className="mt-2.5">
-                          <Link
-                            href={`/student/classes/${classId}/assignments/${asg.id}`}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
-                          >
-                            <FileCheck2 className="h-3.5 w-3.5" />
-                            <span>Nộp bài / Xem điểm</span>
-                          </Link>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

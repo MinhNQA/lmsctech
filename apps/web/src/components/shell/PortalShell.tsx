@@ -88,17 +88,17 @@ function getNavItemsForRole(role: UserRole): NavItem[] {
         },
         {
           id: 'lecturer-progress',
-          label: 'Tiến độ & Phổ điểm',
+          label: 'Tiến độ lớp học',
           href: '/lecturer/progress',
           icon: BarChart3,
-          keywords: 'tien do pho diem giam sat sinh vien',
+          keywords: 'tien do hoan thanh giam sat sinh vien',
         },
         {
           id: 'academic-closure',
-          label: 'Đóng lớp & Xuất điểm',
+          label: 'Đóng lớp & Báo cáo',
           href: '/academic/classes/closure',
           icon: Lock,
-          keywords: 'dong lop xuat diem excel',
+          keywords: 'dong lop bao cao hoan thanh excel',
         },
         {
           id: 'profile',
@@ -140,17 +140,17 @@ function getNavItemsForRole(role: UserRole): NavItem[] {
         },
         {
           id: 'academic-closure',
-          label: 'Đóng lớp & Xuất điểm',
+          label: 'Đóng lớp & Báo cáo',
           href: '/academic/classes/closure',
           icon: Lock,
-          keywords: 'dong lop chot diem xuat bang diem',
+          keywords: 'dong lop hoan thanh xuat bao cao',
         },
         {
           id: 'lecturer-progress',
           label: 'Giám sát tiến độ',
           href: '/lecturer/progress',
           icon: BarChart3,
-          keywords: 'giam sat tien do lop hoc pho diem',
+          keywords: 'giam sat tien do lop hoc hoan thanh',
         },
         {
           id: 'profile',
@@ -190,14 +190,14 @@ function getNavItemsForRole(role: UserRole): NavItem[] {
           label: 'Giám sát tiến độ',
           href: '/lecturer/progress',
           icon: BarChart3,
-          keywords: 'giam sat tien do pho diem',
+          keywords: 'giam sat tien do hoan thanh',
         },
         {
           id: 'academic-closure',
-          label: 'Đóng lớp & Xuất điểm',
+          label: 'Đóng lớp & Báo cáo',
           href: '/academic/classes/closure',
           icon: Lock,
-          keywords: 'dong lop xuat diem',
+          keywords: 'dong lop xuat bao cao',
         },
         {
           id: 'admin-audit',
@@ -250,8 +250,8 @@ function getHeaderTitle(pathname: string): { title: string; subtitle: string } {
   }
   if (pathname.startsWith('/academic/classes/closure')) {
     return {
-      title: 'Kiểm tra điều kiện, Chốt điểm & Đóng lớp',
-      subtitle: 'Kiểm soát hoàn tất chấm điểm, khóa lớp và xuất bảng điểm',
+      title: 'Kiểm tra hoàn thành & Đóng lớp',
+      subtitle: 'Kiểm soát hoàn tất trắc nghiệm, khóa lớp và xuất báo cáo',
     };
   }
   if (pathname.startsWith('/academic/classes/')) {
@@ -275,31 +275,19 @@ function getHeaderTitle(pathname: string): { title: string; subtitle: string } {
   if (/^\/student\/classes\/[^/]+\/quizzes\/[^/]+\/results/.test(pathname)) {
     return {
       title: 'Kết quả Bài kiểm tra',
-      subtitle: 'Điểm cao nhất chính thức và chi tiết đáp án',
-    };
-  }
-  if (/^\/student\/classes\/[^/]+\/quizzes/.test(pathname)) {
-    return {
-      title: 'Bài kiểm tra Trắc nghiệm',
-      subtitle: 'Làm bài và xem kết quả các bài kiểm tra',
-    };
-  }
-  if (/^\/student\/classes\/[^/]+\/assignments/.test(pathname)) {
-    return {
-      title: 'Chi tiết & Nộp Bài tập Tự luận',
-      subtitle: 'Nộp tệp bài làm trước hạn chót và theo dõi điểm số',
+      subtitle: 'Kết quả hoàn thành bài kiểm tra và chi tiết đáp án',
     };
   }
   if (/^\/student\/classes\/[^/]+\/learn/.test(pathname)) {
     return {
       title: 'Không gian Học tập',
-      subtitle: 'Học theo chương bài, theo dõi tiến độ video và làm bài kiểm tra',
+      subtitle: 'Học theo bài giảng, làm bài kiểm tra và xem thông báo diễn đàn',
     };
   }
   if (pathname.startsWith('/student/progress')) {
     return {
       title: 'Tiến độ Học tập Cá nhân',
-      subtitle: 'Theo dõi hoàn thành video, bài kiểm tra, bài tập và việc cần làm',
+      subtitle: 'Theo dõi tỷ lệ hoàn thành video và bài kiểm tra trắc nghiệm',
     };
   }
   if (pathname.startsWith('/student/classes')) {
@@ -316,20 +304,14 @@ function getHeaderTitle(pathname: string): { title: string; subtitle: string } {
   }
   if (/^\/lecturer\/classes\/[^/]+\/quizzes/.test(pathname)) {
     return {
-      title: 'Quản lý Bài kiểm tra & Câu hỏi',
-      subtitle: 'Soạn thảo câu hỏi, nhập từ tệp, xuất bản và cấp thêm lượt',
+      title: 'Quản lý Bài kiểm tra & Khóa truy cập',
+      subtitle: 'Soạn thảo câu hỏi, khóa/mở khóa cả lớp hoặc từng sinh viên',
     };
   }
-  if (/^\/lecturer\/classes\/[^/]+\/assignments\/[^/]+\/grade/.test(pathname)) {
+  if (/^\/lecturer\/classes\/[^/]+\/forum/.test(pathname)) {
     return {
-      title: 'Bảng Chấm điểm Bài tập',
-      subtitle: 'Xem bài nộp, chấm điểm, công bố điểm và lịch sử chỉnh sửa',
-    };
-  }
-  if (/^\/lecturer\/classes\/[^/]+\/assignments/.test(pathname)) {
-    return {
-      title: 'Quản lý Bài tập Tự luận',
-      subtitle: 'Giao bài, theo dõi hạn nộp và tình hình nộp bài của lớp',
+      title: 'Diễn đàn & Thông báo Lớp học',
+      subtitle: 'Đăng bài thông báo, nhiệm vụ, ghi chú và tài liệu kèm hạn chót',
     };
   }
   if (/^\/lecturer\/classes\/[^/]+\/materials/.test(pathname)) {
@@ -340,8 +322,8 @@ function getHeaderTitle(pathname: string): { title: string; subtitle: string } {
   }
   if (pathname.startsWith('/lecturer/progress')) {
     return {
-      title: 'Tiến độ & Phổ điểm Lớp học',
-      subtitle: 'Theo dõi tỷ lệ hoàn thành video, phổ điểm và chi tiết sinh viên',
+      title: 'Tiến độ Hoàn thành Lớp học',
+      subtitle: 'Theo dõi tỷ lệ hoàn thành video, trắc nghiệm và chi tiết sinh viên',
     };
   }
   if (pathname.startsWith('/lecturer/classes')) {

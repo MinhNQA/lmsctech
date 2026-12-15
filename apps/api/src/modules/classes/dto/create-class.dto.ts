@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -24,6 +25,13 @@ export class CreateClassDto implements CreateClassRequestDto {
   @IsString()
   @IsNotEmpty({ message: 'Vui lòng nhập học kỳ.' })
   termCode!: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Năm học phải là số nguyên.' })
+  @Min(2000, { message: 'Năm học phải từ 2000 đến 2100.' })
+  @Max(2100, { message: 'Năm học phải từ 2000 đến 2100.' })
+  year?: number;
 
   @IsString()
   @IsNotEmpty({ message: 'Vui lòng chọn giảng viên.' })

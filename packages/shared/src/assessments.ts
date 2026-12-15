@@ -73,6 +73,13 @@ export interface GrantExtraAttemptRequestDto {
   extraAttempts: number;
 }
 
+export interface UpdateQuizLockRequestDto {
+  isLockedForClass?: boolean;
+  lockedStudentIds?: string[];
+  studentId?: string;
+  locked?: boolean;
+}
+
 export interface QuizListItemDto {
   id: string;
   classId: string;
@@ -88,11 +95,17 @@ export interface QuizListItemDto {
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   showAnswersPolicy: 'AFTER_CLOSE' | 'AFTER_SUBMIT' | 'NEVER';
+  isLockedForClass: boolean;
+  lockedStudentIds?: string[];
+  isLockedForCurrentStudent?: boolean;
+  lockReason?: string | null;
   questionCount: number;
   attemptCountTotal: number;
   attemptsUsed?: number;
   allowedAttempts?: number | null;
   bestScore?: number | null;
+  scorePercent?: number | null;
+  passed?: boolean;
   activeAttemptId?: string | null;
   chapterVideoPercent?: number;
   videoGateUnlocked?: boolean;
@@ -161,6 +174,8 @@ export interface QuizAttemptResultDetailDto {
   totalQuestions: number;
   correctCount: number;
   score: number;
+  scorePercent: number;
+  passed: boolean;
   bestScore: number;
   canViewAnswers: boolean;
   questionBreakdown?: QuizQuestionResultBreakdown[];
@@ -174,6 +189,10 @@ export interface StudentQuizResultsSummaryDto {
   allowedAttempts: number | null;
   attemptsUsed: number;
   bestScore: number | null;
+  scorePercent: number | null;
+  passed: boolean;
+  isLockedForCurrentStudent?: boolean;
+  lockReason?: string | null;
   canViewAnswers: boolean;
   attempts: QuizAttemptEntity[];
 }

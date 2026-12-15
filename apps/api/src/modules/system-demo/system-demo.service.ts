@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import {
   AttemptStatus,
   AuditAction,
+  ClassPostType,
   ClassStatus,
   CourseStatus,
   DEMO_DEFAULT_PASSWORD,
@@ -317,15 +318,16 @@ export class SystemDemoService {
 
     await this.persistence.classes.create({
       id: 'cls-web101-01',
-      code: 'WEB101-2026-01',
-      name: 'Phát triển Web - Nhóm 01',
+      code: 'WEB2601',
+      name: 'WEB2601',
       courseId: 'crs-web101',
       subjectCode: 'WEB101',
       termCode: '2026-HK1',
+      year: 2026,
       lecturerId: 'usr-lecturer-01',
       maxStudents: 45,
       schedule: 'Thứ 2 (07:30 - 10:00), Phòng A201',
-      description: 'Lớp học phần chính kiểm thử Video Gate, Quiz và Bài tập.',
+      description: 'Lớp Phát triển Ứng dụng Web khóa 2026.',
       status: ClassStatus.OPEN,
       closedAt: null,
       supplementaryUsedBytes: 0,
@@ -336,21 +338,42 @@ export class SystemDemoService {
 
     await this.persistence.classes.create({
       id: 'cls-db201-ready',
-      code: 'DB201-2026-READY',
-      name: 'Cơ sở Dữ liệu - Nhóm Sẵn Sàng Đóng Lớp',
+      code: 'DB2601',
+      name: 'DB2601',
       courseId: 'crs-db201',
       subjectCode: 'DB201',
       termCode: '2026-HK1',
+      year: 2026,
       lecturerId: 'usr-lecturer-01',
       maxStudents: 40,
       schedule: 'Thứ 4 (13:30 - 16:00), Phòng B302',
-      description: 'Lớp đã đủ điểm công bố sẵn sàng cho UC16 đóng lớp.',
+      description: 'Lớp Cơ sở Dữ liệu & NoSQL khóa 2026.',
       status: ClassStatus.OPEN,
       closedAt: null,
       supplementaryUsedBytes: 0,
       supplementaryMaterials: [],
       createdAt: pastIso(7),
       updatedAt: pastIso(2),
+    });
+
+    await this.persistence.classes.create({
+      id: 'cls-db2502-closed',
+      code: 'DB2502',
+      name: 'DB2502',
+      courseId: 'crs-db201',
+      subjectCode: 'DB201',
+      termCode: '2025-HK2',
+      year: 2025,
+      lecturerId: 'usr-lecturer-01',
+      maxStudents: 40,
+      schedule: 'Thứ 6 (07:30 - 10:00), Phòng B201',
+      description: 'Lớp Cơ sở Dữ liệu năm học 2025 đã đóng lớp.',
+      status: ClassStatus.CLOSED,
+      closedAt: pastIso(90),
+      supplementaryUsedBytes: 0,
+      supplementaryMaterials: [],
+      createdAt: pastIso(120),
+      updatedAt: pastIso(90),
     });
 
     const enrollments = [
@@ -383,6 +406,18 @@ export class SystemDemoService {
         classId: 'cls-db201-ready',
         studentId: 'usr-student-02',
         enrolledAt: pastIso(6),
+      },
+      {
+        id: 'enr-db2502-01',
+        classId: 'cls-db2502-closed',
+        studentId: 'usr-student-01',
+        enrolledAt: pastIso(115),
+      },
+      {
+        id: 'enr-db2502-02',
+        classId: 'cls-db2502-closed',
+        studentId: 'usr-student-02',
+        enrolledAt: pastIso(115),
       },
     ];
 
@@ -459,8 +494,8 @@ export class SystemDemoService {
         id: 'qiz-web101-1',
         classId: 'cls-web101-01',
         chapterId: 'chp-web101-1',
-        title: 'Quiz Chương 1: Giao thức HTTP & REST',
-        description: 'Yêu cầu đạt >= 80% thời lượng video Chương 1 để mở khóa.',
+        title: 'Trắc nghiệm Chương 1: Giao thức HTTP & REST',
+        description: 'Hoàn thành khi đạt > 50% số câu đúng.',
         status: QuizStatus.PUBLISHED,
         durationMin: 15,
         openAt: pastIso(3),
@@ -469,6 +504,8 @@ export class SystemDemoService {
         shuffleQuestions: false,
         shuffleOptions: false,
         showAnswersPolicy: 'AFTER_SUBMIT' as const,
+        isLockedForClass: false,
+        lockedStudentIds: [],
         extraAttemptGrants: [],
         questions: [
           {
@@ -527,8 +564,8 @@ export class SystemDemoService {
         id: 'qiz-web101-2',
         classId: 'cls-web101-01',
         chapterId: 'chp-web101-2',
-        title: 'Quiz Chương 2: CSS Grid & Layout (Không giới hạn lượt)',
-        description: 'Chương 2 không có video nên được mở ngay.',
+        title: 'Trắc nghiệm Chương 2: CSS Grid & Layout',
+        description: 'Hoàn thành khi đạt > 50% số câu đúng.',
         status: QuizStatus.PUBLISHED,
         durationMin: 10,
         openAt: pastIso(2),
@@ -537,6 +574,8 @@ export class SystemDemoService {
         shuffleQuestions: true,
         shuffleOptions: true,
         showAnswersPolicy: 'AFTER_SUBMIT' as const,
+        isLockedForClass: false,
+        lockedStudentIds: [],
         extraAttemptGrants: [],
         questions: [
           {
@@ -577,8 +616,8 @@ export class SystemDemoService {
         id: 'qiz-db201-1',
         classId: 'cls-db201-ready',
         chapterId: 'chp-db201-1',
-        title: 'Quiz Chương 1: Indexing & Ràng buộc dữ liệu',
-        description: 'Bài kiểm tra trắc nghiệm bắt buộc lớp DB201.',
+        title: 'Trắc nghiệm Chương 1: Indexing & Ràng buộc dữ liệu',
+        description: 'Bài kiểm tra trắc nghiệm bắt buộc lớp DB2601 (đạt > 50%).',
         status: QuizStatus.PUBLISHED,
         durationMin: 20,
         openAt: pastIso(5),
@@ -587,6 +626,8 @@ export class SystemDemoService {
         shuffleQuestions: false,
         shuffleOptions: false,
         showAnswersPolicy: 'AFTER_SUBMIT' as const,
+        isLockedForClass: false,
+        lockedStudentIds: [],
         extraAttemptGrants: [],
         questions: [
           {
@@ -799,6 +840,97 @@ export class SystemDemoService {
 
     for (const submission of submissions) {
       await this.persistence.submissions.create(submission);
+    }
+
+    const classPosts = [
+      {
+        id: 'pst-web2601-1',
+        classId: 'cls-web101-01',
+        authorId: 'usr-lecturer-01',
+        authorName: 'TS. Trần Thị An',
+        authorRole: UserRole.LECTURER,
+        type: ClassPostType.ANNOUNCEMENT,
+        title: 'Thông báo kế hoạch học tập lớp WEB2601',
+        content:
+          'Sinh viên hoàn thành các video bài giảng và làm bài kiểm tra trắc nghiệm cuối mỗi chương (đạt trên 50%) để được tính hoàn thành học phần.',
+        deadline: null,
+        isPinned: true,
+        attachments: [],
+        createdAt: pastIso(5),
+        updatedAt: pastIso(5),
+      },
+      {
+        id: 'pst-web2601-2',
+        classId: 'cls-web101-01',
+        authorId: 'usr-lecturer-01',
+        authorName: 'TS. Trần Thị An',
+        authorRole: UserRole.LECTURER,
+        type: ClassPostType.TASK,
+        title: 'Nhiệm vụ tuần 2: Thiết kế API Contract RESTful',
+        content:
+          'Đọc tài liệu đính kèm và chuẩn bị bản mô tả API theo nhóm để thảo luận trực tiếp trên lớp tuần tới (không nộp điểm tự luận trên hệ thống).',
+        deadline: futureIso(7),
+        isPinned: false,
+        attachments: [
+          {
+            id: 'att-pst-web-1',
+            title: 'Đề cương & Hướng dẫn API HTTP.pdf',
+            fileName: 'chuong-1-http-rest.pdf',
+            url: '/uploads/samples/chuong-1-http-rest.pdf',
+            mimeType: 'application/pdf',
+            sizeBytes: 312000,
+            uploadedAt: pastIso(3),
+          },
+        ],
+        createdAt: pastIso(3),
+        updatedAt: pastIso(3),
+      },
+      {
+        id: 'pst-web2601-3',
+        classId: 'cls-web101-01',
+        authorId: 'usr-lecturer-01',
+        authorName: 'TS. Trần Thị An',
+        authorRole: UserRole.LECTURER,
+        type: ClassPostType.NOTE,
+        title: 'Ghi chú ôn tập trước bài trắc nghiệm Chương 1',
+        content:
+          'Lưu ý phân biệt mã HTTP 200, 201 và 423 cũng như tính idempotent của phương thức PUT.',
+        deadline: null,
+        isPinned: false,
+        attachments: [],
+        createdAt: pastIso(2),
+        updatedAt: pastIso(2),
+      },
+      {
+        id: 'pst-db2601-1',
+        classId: 'cls-db201-ready',
+        authorId: 'usr-lecturer-01',
+        authorName: 'TS. Trần Thị An',
+        authorRole: UserRole.LECTURER,
+        type: ClassPostType.TASK,
+        title: 'Nhiệm vụ thực hành: Tối ưu Indexing MongoDB',
+        content:
+          'Tải slide hướng dẫn bên dưới và chạy thử lệnh explain() trên tập dữ liệu mẫu trước buổi thực hành.',
+        deadline: futureIso(5),
+        isPinned: true,
+        attachments: [
+          {
+            id: 'att-pst-db-1',
+            title: 'Slide Chương 1 - Indexing.pdf',
+            fileName: 'db201-indexing.pdf',
+            url: '/uploads/samples/db201-indexing.pdf',
+            mimeType: 'application/pdf',
+            sizeBytes: 420000,
+            uploadedAt: pastIso(4),
+          },
+        ],
+        createdAt: pastIso(4),
+        updatedAt: pastIso(4),
+      },
+    ];
+
+    for (const post of classPosts) {
+      await this.persistence.classPosts.create(post);
     }
 
     const auditLogs = [

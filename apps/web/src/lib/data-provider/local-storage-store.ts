@@ -32,6 +32,7 @@ const COLLECTION_KEYS: readonly CollectionKey[] = [
   'quiz_attempts',
   'assignments',
   'submissions',
+  'class_posts',
   'audit_logs',
 ];
 
@@ -110,10 +111,12 @@ function safeReadJson<T>(storageKey: string): T | null {
 
 export function readCollection<K extends CollectionKey>(
   key: K,
-): DemoSnapshotCollections[K] {
+): NonNullable<DemoSnapshotCollections[K]> {
   const storageKey = STORAGE_KEYS[key];
-  const parsed = safeReadJson<DemoSnapshotCollections[K]>(storageKey);
-  return Array.isArray(parsed) ? parsed : ([] as DemoSnapshotCollections[K]);
+  const parsed = safeReadJson<NonNullable<DemoSnapshotCollections[K]>>(storageKey);
+  return Array.isArray(parsed)
+    ? parsed
+    : ([] as unknown as NonNullable<DemoSnapshotCollections[K]>);
 }
 
 export function writeCollection<K extends CollectionKey>(
@@ -171,11 +174,12 @@ export function loadSnapshot(): DemoSnapshotPayload | null {
     quiz_attempts: readCollection('quiz_attempts'),
     assignments: readCollection('assignments'),
     submissions: readCollection('submissions'),
+    class_posts: readCollection('class_posts'),
     audit_logs: readCollection('audit_logs'),
   };
 
   const hasAnyRecords = COLLECTION_KEYS.some(
-    (key) => collections[key].length > 0,
+    (key) => (collections[key] ?? []).length > 0,
   );
 
   if (!meta && !hasAnyRecords) {
@@ -248,6 +252,7 @@ export function getLocalCounts(): CollectionCounts {
     quiz_attempts: readCollection('quiz_attempts').length,
     assignments: readCollection('assignments').length,
     submissions: readCollection('submissions').length,
+    class_posts: readCollection('class_posts').length,
     audit_logs: readCollection('audit_logs').length,
   };
 }

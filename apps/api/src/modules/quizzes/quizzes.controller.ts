@@ -33,6 +33,7 @@ import { ImportQuestionsDto } from './dto/import-questions.dto';
 import { SaveAnswersDto } from './dto/save-answers.dto';
 import { SubmitQuizDto } from './dto/submit-quiz.dto';
 import { UpdateQuizDto } from './dto/update-quiz.dto';
+import { UpdateQuizLockDto } from './dto/update-quiz-lock.dto';
 import { QuizzesService, type SanitizedQuizEntity } from './quizzes.service';
 
 @Controller()
@@ -84,6 +85,16 @@ export class QuizzesController {
     @CurrentUser() user: PublicUser,
   ): Promise<QuizEntity> {
     return this.quizzesService.update(id, dto, user);
+  }
+
+  @Patch('quizzes/:id/lock')
+  @Roles(UserRole.LECTURER, UserRole.ADMIN)
+  updateLock(
+    @Param('id') id: string,
+    @Body() dto: UpdateQuizLockDto,
+    @CurrentUser() user: PublicUser,
+  ): Promise<QuizListItemDto> {
+    return this.quizzesService.updateLock(id, dto, user);
   }
 
   @Post('quizzes/:id/publish')

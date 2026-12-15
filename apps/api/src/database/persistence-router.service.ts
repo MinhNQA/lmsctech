@@ -9,6 +9,7 @@ import {
   AttemptStatus,
   type AuditLogEntity,
   type ClassEntity,
+  type ClassPostEntity,
   type CollectionCounts,
   type CourseEntity,
   type DemoSnapshotCollections,
@@ -39,6 +40,7 @@ interface RepositoryBundle {
   quiz_attempts: IRepository<QuizAttemptEntity>;
   assignments: IRepository<AssignmentEntity>;
   submissions: IRepository<SubmissionEntity>;
+  class_posts: IRepository<ClassPostEntity>;
   audit_logs: IRepository<AuditLogEntity>;
 }
 
@@ -152,6 +154,7 @@ export class PersistenceRouterService implements OnModuleInit {
           message: 'Sinh viên đã có bản ghi nộp bài cho bài tập này.',
         },
       ]),
+      class_posts: new MemoryRepository<ClassPostEntity>(),
       audit_logs: new MemoryRepository<AuditLogEntity>(),
     };
   }
@@ -216,6 +219,12 @@ export class PersistenceRouterService implements OnModuleInit {
         'Submission',
         COLLECTION_SCHEMAS.submissions,
         COLLECTION_NAMES.submissions,
+      ),
+      class_posts: new MongooseRepository<ClassPostEntity>(
+        conn,
+        'ClassPost',
+        COLLECTION_SCHEMAS.class_posts,
+        COLLECTION_NAMES.class_posts,
       ),
       audit_logs: new MongooseRepository<AuditLogEntity>(
         conn,
@@ -322,6 +331,10 @@ export class PersistenceRouterService implements OnModuleInit {
     return this.wrapRepository<'submissions', SubmissionEntity>('submissions');
   }
 
+  get classPosts(): IRepository<ClassPostEntity> {
+    return this.wrapRepository<'class_posts', ClassPostEntity>('class_posts');
+  }
+
   get auditLogs(): IRepository<AuditLogEntity> {
     return this.wrapRepository<'audit_logs', AuditLogEntity>('audit_logs');
   }
@@ -411,6 +424,7 @@ export class PersistenceRouterService implements OnModuleInit {
       quiz_attempts,
       assignments,
       submissions,
+      class_posts,
       audit_logs,
     ] = await Promise.all([
       this.resolveTargetRepo('users').findAll(),
@@ -422,6 +436,7 @@ export class PersistenceRouterService implements OnModuleInit {
       this.resolveTargetRepo('quiz_attempts').findAll(),
       this.resolveTargetRepo('assignments').findAll(),
       this.resolveTargetRepo('submissions').findAll(),
+      this.resolveTargetRepo('class_posts').findAll(),
       this.resolveTargetRepo('audit_logs').findAll(),
     ]);
 
@@ -435,6 +450,7 @@ export class PersistenceRouterService implements OnModuleInit {
       quiz_attempts,
       assignments,
       submissions,
+      class_posts,
       audit_logs,
     };
 
@@ -459,6 +475,7 @@ export class PersistenceRouterService implements OnModuleInit {
       this.resolveTargetRepo('quiz_attempts').replaceAll(c.quiz_attempts ?? []),
       this.resolveTargetRepo('assignments').replaceAll(c.assignments ?? []),
       this.resolveTargetRepo('submissions').replaceAll(c.submissions ?? []),
+      this.resolveTargetRepo('class_posts').replaceAll(c.class_posts ?? []),
       this.resolveTargetRepo('audit_logs').replaceAll(c.audit_logs ?? []),
     ]);
 
@@ -481,6 +498,7 @@ export class PersistenceRouterService implements OnModuleInit {
       this.resolveTargetRepo('quiz_attempts').clear(),
       this.resolveTargetRepo('assignments').clear(),
       this.resolveTargetRepo('submissions').clear(),
+      this.resolveTargetRepo('class_posts').clear(),
       this.resolveTargetRepo('audit_logs').clear(),
     ]);
     this.seeded = false;
@@ -498,6 +516,7 @@ export class PersistenceRouterService implements OnModuleInit {
       quiz_attempts,
       assignments,
       submissions,
+      class_posts,
       audit_logs,
     ] = await Promise.all([
       this.resolveTargetRepo('users').count(),
@@ -509,6 +528,7 @@ export class PersistenceRouterService implements OnModuleInit {
       this.resolveTargetRepo('quiz_attempts').count(),
       this.resolveTargetRepo('assignments').count(),
       this.resolveTargetRepo('submissions').count(),
+      this.resolveTargetRepo('class_posts').count(),
       this.resolveTargetRepo('audit_logs').count(),
     ]);
 
@@ -522,6 +542,7 @@ export class PersistenceRouterService implements OnModuleInit {
       quiz_attempts,
       assignments,
       submissions,
+      class_posts,
       audit_logs,
     };
   }

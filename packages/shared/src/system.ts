@@ -2,6 +2,7 @@ import {
   AssignmentEntity,
   AuditLogEntity,
   ClassEntity,
+  ClassPostEntity,
   CourseEntity,
   EnrollmentEntity,
   QuizAttemptEntity,
@@ -22,6 +23,7 @@ export interface CollectionCounts {
   quiz_attempts: number;
   assignments: number;
   submissions: number;
+  class_posts?: number;
   audit_logs: number;
 }
 
@@ -52,6 +54,7 @@ export interface DemoSnapshotCollections {
   quiz_attempts: QuizAttemptEntity[];
   assignments: AssignmentEntity[];
   submissions: SubmissionEntity[];
+  class_posts?: ClassPostEntity[];
   audit_logs: AuditLogEntity[];
 }
 

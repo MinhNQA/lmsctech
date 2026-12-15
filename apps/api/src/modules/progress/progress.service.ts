@@ -13,6 +13,9 @@ import {
   type CourseEntity,
   type LessonEntity,
   type PublicUser,
+  type QuizAttemptEntity,
+  type QuizEntity,
+  QuizStatus,
   type StudentClassProgressRowDto,
   type StudentCourseProgressSummaryDto,
   type UpdateVideoProgressRequestDto,
@@ -24,6 +27,11 @@ import {
   type WatchedInterval,
 } from '@lms/shared';
 import { randomUUID } from 'crypto';
+import {
+  collectCourseVideos,
+  computeClassCompletion,
+  extractYearFromTermCode,
+} from '../../common/utils/completion.util';
 import { PersistenceRouterService } from '../../database/persistence-router.service';
 import {
   computeChapterWatchSummary,
@@ -193,18 +201,44 @@ export class ProgressService {
   async getMyProgress(
     student: PublicUser,
   ): Promise<StudentCourseProgressSummaryDto[]> {
-    const [enrollments, courses, classes, users, studentProgress] =
-      await Promise.all([
-        this.persistence.enrollments.findMany({ studentId: student.id }),
-        this.persistence.courses.findAll(),
-        this.persistence.classes.findAll(),
-        this.persistence.users.findAll(),
-        this.persistence.videoProgress.findMany({ studentId: student.id }),
-      ]);
+    const [
+      enrollments,
+      courses,
+      classes,
+      users,
+      studentProgress,
+      allQuizzes,
+      studentAttempts,
+    ] = await Promise.all([
+      this.persistence.enrollments.findMany({ studentId: student.id }),
+      this.persistence.courses.findAll(),
+      this.persistence.classes.findAll(),
+      this.persistence.users.findAll(),
+      this.persistence.videoProgress.findMany({ studentId: student.id }),
+      this.persistence.quizzes.findAll(),
+      this.persistence.quizAttempts.findMany({ studentId: student.id }),
+    ]);
 
     const courseById = new Map(courses.map((c) => [c.id, c]));
     const classById = new Map(classes.map((c) => [c.id, c]));
     const userById = new Map(users.map((u) => [u.id, u]));
+
+    const publishedQuizzesByClass = new Map<string, QuizEntity[]>();
+    for (const quiz of allQuizzes) {
+      if (quiz.status !== QuizStatus.PUBLISHED) {
+        continue;
+      }
+      const list = publishedQuizzesByClass.get(quiz.classId) ?? [];
+      list.push(quiz);
+      publishedQuizzesByClass.set(quiz.classId, list);
+    }
+
+    const attemptsByClass = new Map<string, QuizAttemptEntity[]>();
+    for (const attempt of studentAttempts) {
+      const list = attemptsByClass.get(attempt.classId) ?? [];
+      list.push(attempt);
+      attemptsByClass.set(attempt.classId, list);
+    }
 
     const summaries: StudentCourseProgressSummaryDto[] = [];
 
@@ -223,11 +257,19 @@ export class ProgressService {
         (p) => p.classId === classEntity.id,
       );
       const chapters = this.buildCourseChapterSummaries(course, classProgress);
-      const allVideos = this.collectCourseVideos(course);
+      const allVideos = collectCourseVideos(course);
       const overallVideoPercent = computeChapterWatchSummary(
         allVideos,
         classProgress,
       ).percent;
+      const publishedQuizzes = publishedQuizzesByClass.get(classEntity.id) ?? [];
+      const classAttempts = attemptsByClass.get(classEntity.id) ?? [];
+      const completion = computeClassCompletion(
+        allVideos,
+        classProgress,
+        publishedQuizzes,
+        classAttempts,
+      );
 
       summaries.push({
         classId: classEntity.id,
@@ -235,9 +277,18 @@ export class ProgressService {
         className: classEntity.name,
         courseTitle: course.title,
         lecturerName: lecturer?.fullName ?? '',
+        year: extractYearFromTermCode(classEntity.termCode, classEntity.year),
         schedule: classEntity.schedule,
         classStatus: classEntity.status,
         overallVideoPercent,
+        videoCompletionPercent: completion.videoCompletionPercent,
+        quizCompletionPercent: completion.quizCompletionPercent,
+        completionPercent: completion.completionPercent,
+        completedVideos: completion.completedVideos,
+        totalVideos: completion.totalVideos,
+        passedQuizzes: completion.passedQuizzes,
+        totalQuizzes: completion.totalQuizzes,
+        isCompleted: completion.isCompleted,
         chaptersUnlocked: chapters.filter((c) => c.quizUnlocked).length,
         totalChapters: chapters.length,
         chapters,
@@ -269,37 +320,65 @@ export class ProgressService {
       });
     }
 
-    const [lecturer, enrolledCount, studentProgress] = await Promise.all([
-      this.persistence.users.findById(classEntity.lecturerId),
-      this.persistence.enrollments.count({ classId: classEntity.id }),
-      user.role === UserRole.STUDENT
-        ? this.persistence.videoProgress.findMany({
-            studentId: user.id,
-            classId: classEntity.id,
-          })
-        : Promise.resolve<VideoProgressEntity[]>([]),
-    ]);
+    const [lecturer, enrolledCount, studentProgress, classQuizzes, studentAttempts] =
+      await Promise.all([
+        this.persistence.users.findById(classEntity.lecturerId),
+        this.persistence.enrollments.count({ classId: classEntity.id }),
+        user.role === UserRole.STUDENT
+          ? this.persistence.videoProgress.findMany({
+              studentId: user.id,
+              classId: classEntity.id,
+            })
+          : Promise.resolve<VideoProgressEntity[]>([]),
+        this.persistence.quizzes.findMany({ classId: classEntity.id }),
+        user.role === UserRole.STUDENT
+          ? this.persistence.quizAttempts.findMany({
+              studentId: user.id,
+              classId: classEntity.id,
+            })
+          : Promise.resolve<QuizAttemptEntity[]>([]),
+      ]);
 
+    const publishedQuizzes = classQuizzes.filter(
+      (q) => q.status === QuizStatus.PUBLISHED,
+    );
     const chapters = this.buildCourseChapterSummaries(course, studentProgress);
-    const allVideos = this.collectCourseVideos(course);
+    const allVideos = collectCourseVideos(course);
     const overallVideoPercent = computeChapterWatchSummary(
       allVideos,
       studentProgress,
     ).percent;
+    const completion = computeClassCompletion(
+      allVideos,
+      studentProgress,
+      publishedQuizzes,
+      studentAttempts,
+    );
 
     return {
       classInfo: {
         ...classEntity,
+        year: extractYearFromTermCode(classEntity.termCode, classEntity.year),
         courseTitle: course.title,
         courseCode: course.code,
         lecturerName: lecturer?.fullName ?? '',
         enrolledCount,
         studentProgressPercent:
-          user.role === UserRole.STUDENT ? overallVideoPercent : undefined,
+          user.role === UserRole.STUDENT
+            ? completion.completionPercent
+            : undefined,
       },
       course,
       chapters,
       overallVideoPercent,
+      videoCompletionPercent: completion.videoCompletionPercent,
+      quizCompletionPercent: completion.quizCompletionPercent,
+      completionPercent: completion.completionPercent,
+      completedVideos: completion.completedVideos,
+      totalVideos: completion.totalVideos,
+      passedQuizzes: completion.passedQuizzes,
+      totalQuizzes: completion.totalQuizzes,
+      isCompleted: completion.isCompleted,
       supplementaryMaterials: classEntity.supplementaryMaterials ?? [],
     };
   }
@@ -338,12 +417,23 @@ export class ProgressService {
       });
     }
 
-    const [enrollments, users, allClassProgress] = await Promise.all([
+    const [
+      enrollments,
+      users,
+      allClassProgress,
+      classQuizzes,
+      classAttempts,
+    ] = await Promise.all([
       this.persistence.enrollments.findMany({ classId: classEntity.id }),
       this.persistence.users.findAll(),
       this.persistence.videoProgress.findMany({ classId: classEntity.id }),
+      this.persistence.quizzes.findMany({ classId: classEntity.id }),
+      this.persistence.quizAttempts.findMany({ classId: classEntity.id }),
     ]);
 
+    const publishedQuizzes = classQuizzes.filter(
+      (q) => q.status === QuizStatus.PUBLISHED,
+    );
     const userById = new Map(users.map((u) => [u.id, u]));
     const progressByStudent = new Map<string, VideoProgressEntity[]>();
     for (const entry of allClassProgress) {
@@ -352,7 +442,14 @@ export class ProgressService {
       progressByStudent.set(entry.studentId, list);
     }
 
-    const allVideos = this.collectCourseVideos(course);
+    const attemptsByStudent = new Map<string, QuizAttemptEntity[]>();
+    for (const attempt of classAttempts) {
+      const list = attemptsByStudent.get(attempt.studentId) ?? [];
+      list.push(attempt);
+      attemptsByStudent.set(attempt.studentId, list);
+    }
+
+    const allVideos = collectCourseVideos(course);
     const rows: StudentClassProgressRowDto[] = [];
 
     for (const enrollment of enrollments) {
@@ -362,6 +459,7 @@ export class ProgressService {
       }
 
       const studentProgress = progressByStudent.get(student.id) ?? [];
+      const studentAttempts = attemptsByStudent.get(student.id) ?? [];
       const chapters = this.buildCourseChapterSummaries(
         course,
         studentProgress,
@@ -370,6 +468,12 @@ export class ProgressService {
         allVideos,
         studentProgress,
       ).percent;
+      const completion = computeClassCompletion(
+        allVideos,
+        studentProgress,
+        publishedQuizzes,
+        studentAttempts,
+      );
 
       rows.push({
         studentId: student.id,
@@ -377,6 +481,14 @@ export class ProgressService {
         fullName: student.fullName,
         email: student.email,
         overallVideoPercent,
+        videoCompletionPercent: completion.videoCompletionPercent,
+        quizCompletionPercent: completion.quizCompletionPercent,
+        completionPercent: completion.completionPercent,
+        completedVideos: completion.completedVideos,
+        totalVideos: completion.totalVideos,
+        passedQuizzes: completion.passedQuizzes,
+        totalQuizzes: completion.totalQuizzes,
+        isCompleted: completion.isCompleted,
         chaptersUnlocked: chapters.filter((c) => c.quizUnlocked).length,
         totalChapters: chapters.length,
       });
@@ -444,12 +556,6 @@ export class ProgressService {
       }
     }
     return null;
-  }
-
-  private collectCourseVideos(course: CourseEntity): VideoItem[] {
-    return course.chapters.flatMap((ch) =>
-      ch.lessons.flatMap((les) => les.videos),
-    );
   }
 
   private buildCourseChapterSummaries(

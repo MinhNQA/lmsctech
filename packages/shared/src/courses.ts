@@ -5,7 +5,7 @@ import {
   VideoProgressEntity,
   WatchedInterval,
 } from './entities';
-import { ClassStatus, CourseStatus } from './enums';
+import { ClassPostType, ClassStatus, CourseStatus } from './enums';
 
 export interface CreateCourseRequestDto {
   code: string;
@@ -64,6 +64,7 @@ export interface ReorderIdsRequestDto {
 }
 
 export interface ClassWithDetailsDto extends ClassEntity {
+  year: number;
   courseTitle: string;
   courseCode: string;
   lecturerName: string;
@@ -83,6 +84,7 @@ export interface CreateClassRequestDto {
   name: string;
   courseId: string;
   termCode: string;
+  year?: number;
   lecturerId: string;
   maxStudents: number;
   schedule?: string;
@@ -91,6 +93,8 @@ export interface CreateClassRequestDto {
 
 export interface UpdateClassRequestDto {
   name?: string;
+  termCode?: string;
+  year?: number;
   lecturerId?: string;
   maxStudents?: number;
   schedule?: string;
@@ -194,6 +198,14 @@ export interface ClassLearningViewDto {
   course: CourseEntity;
   chapters: ChapterProgressSummaryDto[];
   overallVideoPercent: number;
+  videoCompletionPercent: number;
+  quizCompletionPercent: number;
+  completionPercent: number;
+  completedVideos: number;
+  totalVideos: number;
+  passedQuizzes: number;
+  totalQuizzes: number;
+  isCompleted: boolean;
   supplementaryMaterials: MaterialItem[];
 }
 
@@ -203,9 +215,18 @@ export interface StudentCourseProgressSummaryDto {
   className: string;
   courseTitle: string;
   lecturerName: string;
+  year: number;
   schedule?: string;
   classStatus: ClassStatus;
   overallVideoPercent: number;
+  videoCompletionPercent: number;
+  quizCompletionPercent: number;
+  completionPercent: number;
+  completedVideos: number;
+  totalVideos: number;
+  passedQuizzes: number;
+  totalQuizzes: number;
+  isCompleted: boolean;
   chaptersUnlocked: number;
   totalChapters: number;
   chapters: ChapterProgressSummaryDto[];
@@ -217,6 +238,36 @@ export interface StudentClassProgressRowDto {
   fullName: string;
   email: string;
   overallVideoPercent: number;
+  videoCompletionPercent: number;
+  quizCompletionPercent: number;
+  completionPercent: number;
+  completedVideos: number;
+  totalVideos: number;
+  passedQuizzes: number;
+  totalQuizzes: number;
+  isCompleted: boolean;
   chaptersUnlocked: number;
   totalChapters: number;
+}
+
+export interface ClassPostExternalLinkDto {
+  title: string;
+  url: string;
+}
+
+export interface CreateClassPostRequestDto {
+  type: ClassPostType;
+  title: string;
+  content: string;
+  deadline?: string | null;
+  isPinned?: boolean;
+  externalLinks?: ClassPostExternalLinkDto[];
+}
+
+export interface UpdateClassPostRequestDto {
+  type?: ClassPostType;
+  title?: string;
+  content?: string;
+  deadline?: string | null;
+  isPinned?: boolean;
 }

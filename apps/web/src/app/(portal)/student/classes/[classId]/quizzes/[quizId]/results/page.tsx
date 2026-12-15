@@ -11,16 +11,18 @@ import {
   CheckCircle2,
   Clock,
   HelpCircle,
+  Info,
   Loader2,
   Lock,
   PlayCircle,
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import React, { useCallback, useEffect, useState } from 'react';
 import { EmptyState } from '@/components/shell/EmptyState';
 import { StatusBadge } from '@/components/shell/StatusBadge';
+import { useToast } from '@/components/shell/ToastProvider';
 import { useDataProvider } from '@/lib/data-provider/data-provider.context';
 import { ClientApiError } from '@/lib/data-provider/types';
 
@@ -41,10 +43,9 @@ function formatSubmitReason(
 
 export default function StudentQuizResultsPage() {
   const params = useParams<{ classId: string; quizId: string }>();
-  const searchParams = useSearchParams();
   const classId = params?.classId ?? '';
   const quizId = params?.quizId ?? '';
-  const initialAttemptId = searchParams?.get('attemptId') ?? '';
+  const toast = useToast();
 
   const { provider } = useDataProvider();
 
@@ -67,6 +68,11 @@ export default function StudentQuizResultsPage() {
       const res = await provider.quizzes.getResults(quizId);
       setSummary(res);
 
+      const initialAttemptId =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('attemptId') ?? ''
+          : '';
+
       const submitted = res.attempts.filter(
         (a) => a.status === AttemptStatus.DA_NOP,
       );
@@ -86,7 +92,7 @@ export default function StudentQuizResultsPage() {
     } finally {
       setLoading(false);
     }
-  }, [initialAttemptId, provider.quizzes, quizId]);
+  }, [provider.quizzes, quizId]);
 
   useEffect(() => {
     void loadSummary();
@@ -160,10 +166,19 @@ export default function StudentQuizResultsPage() {
   const activeAttempt = summary.attempts.find(
     (a) => a.status === AttemptStatus.DANG_LAM,
   );
+  const isLocked = Boolean(summary.isLockedForCurrentStudent);
   const canRetry =
-    Boolean(activeAttempt) ||
-    summary.allowedAttempts === null ||
-    summary.attemptsUsed < summary.allowedAttempts;
+    !isLocked &&
+    (Boolean(activeAttempt) ||
+      summary.allowedAttempts === null ||
+      summary.attemptsUsed < summary.allowedAttempts);
+
+  const summaryPercent =
+    summary.scorePercent !== null && summary.scorePercent !== undefined
+      ? Math.round(summary.scorePercent)
+      : summary.bestScore !== null
+        ? Math.round((summary.bestScore / 10) * 100)
+        : null;
 
   return (
     <div className="space-y-5">
@@ -179,10 +194,25 @@ export default function StudentQuizResultsPage() {
 
         <div className="mt-3 flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
-              Kết quả bài kiểm tra
-            </span>
-            <h2 className="mt-0.5 text-xl font-bold text-slate-900">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+                Kết quả bài kiểm tra
+              </span>
+              {summary.attemptsUsed > 0 ? (
+                <StatusBadge
+                  tone={summary.passed ? 'success' : 'warning'}
+                  withDot
+                  label={
+                    summary.passed
+                      ? 'Đã hoàn thành (> 50%)'
+                      : 'Chưa đạt (≤ 50%)'
+                  }
+                />
+              ) : (
+                <StatusBadge tone="neutral" label="Chưa làm bài" />
+              )}
+            </div>
+            <h2 className="mt-1 text-xl font-bold text-slate-900">
               {summary.quizTitle}
             </h2>
             <p className="mt-1 text-xs text-slate-600">
@@ -200,15 +230,34 @@ export default function StudentQuizResultsPage() {
               <Award className="h-5 w-5 text-brand-700" />
               <div>
                 <p className="text-[11px] font-medium text-brand-800">
-                  Điểm chính thức cao nhất
+                  Điểm cao nhất
                 </p>
                 <p className="font-mono text-lg font-bold text-brand-900">
-                  {summary.bestScore !== null ? `${summary.bestScore} / 10` : 'Chưa có'}
+                  {summary.bestScore !== null
+                    ? `${summary.bestScore}/10${
+                        summaryPercent !== null ? ` (${summaryPercent}%)` : ''
+                      }`
+                    : 'Chưa có'}
                 </p>
               </div>
             </div>
 
-            {canRetry ? (
+            {isLocked ? (
+              <button
+                type="button"
+                onClick={() =>
+                  toast.error(
+                    summary.lockReason ||
+                      'Bài kiểm tra này hiện đang bị giảng viên khóa.',
+                    'Bài kiểm tra đang bị khóa',
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+              >
+                <Lock className="h-4 w-4" />
+                <span>Đang bị khóa</span>
+              </button>
+            ) : canRetry ? (
               <Link
                 href={`/student/classes/${classId}/quizzes/${quizId}/attempt${
                   activeAttempt
@@ -225,6 +274,29 @@ export default function StudentQuizResultsPage() {
             ) : null}
           </div>
         </div>
+
+        {/* Quiz completion-only informational banner */}
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-sun-200 bg-gradient-to-r from-brand-50/70 to-sun-50 px-3.5 py-2.5 text-xs text-brand-900">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+          <span>
+            Lưu ý: Điểm bài kiểm tra trắc nghiệm chỉ dùng để xác nhận hoàn thành bài kiểm tra (đạt khi trên 50%) và{' '}
+            <strong>không dùng để tính điểm học phần</strong>.
+          </span>
+        </div>
+
+        {/* Lock alert if locked by lecturer */}
+        {isLocked ? (
+          <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" />
+            <div>
+              <p className="font-bold">Bài kiểm tra hiện đang bị khóa</p>
+              <p className="mt-0.5">
+                {summary.lockReason ||
+                  'Giảng viên đã tạm khóa bài kiểm tra này đối với lớp hoặc tài khoản của bạn.'}
+              </p>
+            </div>
+          </div>
+        ) : null}
       </section>
 
       {/* Attempts List */}
@@ -246,6 +318,11 @@ export default function StudentQuizResultsPage() {
                 isSubmitted &&
                 summary.bestScore !== null &&
                 att.score === summary.bestScore;
+              const attPercent =
+                att.score !== null && att.score !== undefined
+                  ? Math.round((att.score / 10) * 100)
+                  : null;
+              const attPassed = attPercent !== null && attPercent > 50;
 
               return (
                 <button
@@ -262,21 +339,25 @@ export default function StudentQuizResultsPage() {
                     <span className="font-mono text-xs font-bold text-slate-900">
                       Lượt #{att.attemptNo}
                     </span>
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
                       {isBest ? (
-                        <StatusBadge tone="success" label="Cao nhất" />
+                        <StatusBadge tone="brand" label="Cao nhất" />
                       ) : null}
-                      <StatusBadge
-                        tone={isSubmitted ? 'brand' : 'warning'}
-                        label={isSubmitted ? 'Đã nộp' : 'Đang làm'}
-                      />
+                      {isSubmitted ? (
+                        <StatusBadge
+                          tone={attPassed ? 'success' : 'warning'}
+                          label={attPassed ? 'Đạt (> 50%)' : 'Chưa đạt'}
+                        />
+                      ) : (
+                        <StatusBadge tone="warning" label="Đang làm" />
+                      )}
                     </div>
                   </div>
 
                   <div className="mt-2 flex items-baseline justify-between">
                     <span className="font-mono text-lg font-bold text-brand-700">
                       {att.score !== null && att.score !== undefined
-                        ? `${att.score}/10`
+                        ? `${att.score}/10 (${attPercent}%)`
                         : '--'}
                     </span>
                     <span className="text-[11px] text-slate-500">
@@ -311,15 +392,29 @@ export default function StudentQuizResultsPage() {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-900/[0.08] bg-white p-4 shadow-[0_2px_10px_rgba(17,74,34,0.03)]">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                Chi tiết Lượt #{detail.attempt.attemptNo}
-              </h3>
-              <p className="text-xs text-slate-600">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Chi tiết Lượt #{detail.attempt.attemptNo}
+                </h3>
+                <StatusBadge
+                  tone={detail.passed ? 'success' : 'warning'}
+                  withDot
+                  label={
+                    detail.passed
+                      ? 'Đã hoàn thành (> 50%)'
+                      : 'Chưa đạt (≤ 50%)'
+                  }
+                />
+              </div>
+              <p className="mt-1 text-xs text-slate-600">
                 Số câu đúng:{' '}
                 <strong>
                   {detail.correctCount} / {detail.totalQuestions}
                 </strong>{' '}
-                · Điểm lượt này: <strong>{detail.score}/10</strong>
+                · Điểm lượt này:{' '}
+                <strong>
+                  {detail.score}/10 ({Math.round(detail.scorePercent)}%)
+                </strong>
               </p>
             </div>
             <StatusBadge

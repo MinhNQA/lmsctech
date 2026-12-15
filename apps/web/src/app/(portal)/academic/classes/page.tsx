@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Calendar,
   FileSpreadsheet,
+  MessageSquare,
   Pencil,
   Plus,
   RefreshCw,
@@ -37,6 +38,8 @@ export default function AcademicClassesPage() {
   const [lecturers, setLecturers] = useState<LecturerOptionDto[]>([]);
 
   const [search, setSearch] = useState('');
+  const [yearFilter, setYearFilter] = useState('');
+  const [yearsList, setYearsList] = useState<number[]>([]);
   const [statusFilter, setStatusFilter] = useState<ClassStatus | ''>('');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -58,17 +61,30 @@ export default function AcademicClassesPage() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [classList, courseList, lecturerList] = await Promise.all([
+      const [classList, courseList, lecturerList, fetchedYears] = await Promise.all([
         provider.classes.list({
           search: search.trim() || undefined,
           status: statusFilter || undefined,
+          year: yearFilter ? Number(yearFilter) : undefined,
         }),
         provider.courses.list(),
         provider.classes.lookupLecturers(),
+        provider.classes.listYears().catch(() => [] as number[]),
       ]);
       setClasses(classList);
       setCourses(courseList);
       setLecturers(lecturerList);
+      setYearsList((prev) => {
+        const merged = new Set<number>([
+          ...prev,
+          ...fetchedYears,
+          ...classList.map((c) => c.year).filter((y) => Number.isFinite(y)),
+        ]);
+        if (yearFilter && Number.isFinite(Number(yearFilter))) {
+          merged.add(Number(yearFilter));
+        }
+        return Array.from(merged).sort((a, b) => b - a);
+      });
     } catch (error) {
       setErrorMsg(
         error instanceof ClientApiError
@@ -78,7 +94,7 @@ export default function AcademicClassesPage() {
     } finally {
       setLoading(false);
     }
-  }, [canManage, provider.classes, provider.courses, search, statusFilter]);
+  }, [canManage, provider.classes, provider.courses, search, statusFilter, yearFilter]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -172,19 +188,34 @@ export default function AcademicClassesPage() {
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-4">
           <div className="relative sm:col-span-2">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo mã lớp, tên lớp, khóa học, giảng viên..."
+              placeholder="Tìm theo mã lớp, tên lớp, khóa học, giảng viên, năm học..."
               className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-brand-600 focus:outline-none"
             />
           </div>
 
           <select
+            aria-label="Lọc theo năm học"
+            value={yearFilter}
+            onChange={(e) => setYearFilter(e.target.value)}
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
+          >
+            <option value="">Tất cả năm học</option>
+            {yearsList.map((y) => (
+              <option key={y} value={String(y)}>
+                Năm {y}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Lọc theo trạng thái"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as ClassStatus | '')}
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
@@ -244,7 +275,7 @@ export default function AcademicClassesPage() {
                           {cls.courseTitle}
                         </div>
                         <div className="text-slate-500">
-                          {cls.courseCode} · {cls.termCode}
+                          {cls.courseCode} · {cls.termCode} · Năm {cls.year}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-xs font-medium text-slate-700">
@@ -265,6 +296,13 @@ export default function AcademicClassesPage() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          <Link
+                            href={`/lecturer/classes/${cls.id}/forum`}
+                            className="inline-flex items-center gap-1 rounded-xl border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-100"
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            <span>Diễn đàn</span>
+                          </Link>
                           <Link
                             href={`/academic/classes/${cls.id}`}
                             className="inline-flex items-center gap-1 rounded-xl bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"

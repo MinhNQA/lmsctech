@@ -1,6 +1,7 @@
 import {
   AttemptStatus,
   AuditAction,
+  ClassPostType,
   ClassStatus,
   CourseStatus,
   QuizStatus,
@@ -84,6 +85,7 @@ export interface ClassEntity {
   courseId: string;
   subjectCode: string;
   termCode: string;
+  year?: number;
   lecturerId: string;
   maxStudents: number;
   schedule?: string;
@@ -159,6 +161,8 @@ export interface QuizEntity {
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   showAnswersPolicy: 'AFTER_CLOSE' | 'AFTER_SUBMIT' | 'NEVER';
+  isLockedForClass?: boolean;
+  lockedStudentIds?: string[];
   extraAttemptGrants: ExtraAttemptGrant[];
   questions: QuizQuestionEntity[];
   createdAt: string;
@@ -239,6 +243,32 @@ export interface SubmissionEntity {
   publishedEditCount: number;
   gradeHistory: GradeHistoryEntry[];
   lastIdempotencyKey?: string;
+  updatedAt: string;
+}
+
+export interface ClassPostAttachment {
+  id: string;
+  title: string;
+  fileName: string;
+  url: string;
+  mimeType?: string;
+  sizeBytes?: number;
+  uploadedAt: string;
+}
+
+export interface ClassPostEntity {
+  id: string;
+  classId: string;
+  authorId: string;
+  authorName: string;
+  authorRole: UserRole;
+  type: ClassPostType;
+  title: string;
+  content: string;
+  deadline?: string | null;
+  isPinned?: boolean;
+  attachments: ClassPostAttachment[];
+  createdAt: string;
   updatedAt: string;
 }
 

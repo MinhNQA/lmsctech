@@ -16,12 +16,15 @@ import {
   ClassLearningViewDto,
   ClassMaterialQuotaDto,
   ClassMonitorResponseDto,
+  ClassPostEntity,
+  ClassPostType,
   ClassStatus,
   ClassWithDetailsDto,
   CourseEntity,
   CourseStatus,
   CreateAssignmentRequestDto,
   CreateChapterRequestDto,
+  CreateClassPostRequestDto,
   CreateClassRequestDto,
   CreateCourseRequestDto,
   CreateLessonRequestDto,
@@ -59,10 +62,12 @@ import {
   SystemStateDto,
   UpdateAssignmentRequestDto,
   UpdateChapterRequestDto,
+  UpdateClassPostRequestDto,
   UpdateClassRequestDto,
   UpdateCourseRequestDto,
   UpdateLessonRequestDto,
   UpdateProfileRequestDto,
+  UpdateQuizLockRequestDto,
   UpdateQuizRequestDto,
   UpdateSystemConfigDto,
   UpdateUserRequestDto,
@@ -208,6 +213,7 @@ export interface CoursesProviderNamespace {
 export interface ClassesListQuery {
   search?: string;
   status?: ClassStatus;
+  year?: number;
   courseId?: string;
   termCode?: string;
   scope?: 'all' | 'enrolled' | 'teaching';
@@ -215,6 +221,7 @@ export interface ClassesListQuery {
 
 export interface ClassesProviderNamespace {
   lookupLecturers(): Promise<LecturerOptionDto[]>;
+  listYears(): Promise<number[]>;
   list(query?: ClassesListQuery): Promise<ClassWithDetailsDto[]>;
   getById(id: string): Promise<ClassWithDetailsDto>;
   create(dto: CreateClassRequestDto): Promise<ClassWithDetailsDto>;
@@ -276,6 +283,10 @@ export interface QuizzesProviderNamespace {
     id: string,
     dto: GrantExtraAttemptRequestDto,
   ): Promise<QuizEntity>;
+  updateLock(
+    id: string,
+    dto: UpdateQuizLockRequestDto,
+  ): Promise<QuizListItemDto>;
   startAttempt(id: string): Promise<QuizAttemptRuntimeDto>;
   getResults(id: string): Promise<StudentQuizResultsSummaryDto>;
   resumeAttempt(attemptId: string): Promise<QuizAttemptRuntimeDto>;
@@ -335,6 +346,21 @@ export interface AnalyticsProviderNamespace {
   exportGradesExcel(classId: string, fallbackFilename?: string): Promise<void>;
 }
 
+export interface ClassPostsProviderNamespace {
+  list(classId: string, type?: ClassPostType): Promise<ClassPostEntity[]>;
+  create(
+    classId: string,
+    dto: CreateClassPostRequestDto,
+    files?: File[],
+  ): Promise<ClassPostEntity>;
+  update(
+    classId: string,
+    postId: string,
+    dto: UpdateClassPostRequestDto,
+  ): Promise<ClassPostEntity>;
+  remove(classId: string, postId: string): Promise<void>;
+}
+
 export interface AuditLogsProviderNamespace {
   list(query?: AuditLogsQueryDto): Promise<AuditLogsListResponseDto>;
 }
@@ -349,6 +375,7 @@ export interface IDataProvider {
   readonly progress: ProgressProviderNamespace;
   readonly quizzes: QuizzesProviderNamespace;
   readonly assignments: AssignmentsProviderNamespace;
+  readonly classPosts: ClassPostsProviderNamespace;
   readonly analytics: AnalyticsProviderNamespace;
   readonly auditLogs: AuditLogsProviderNamespace;
 }

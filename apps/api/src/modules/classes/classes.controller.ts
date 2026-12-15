@@ -48,14 +48,24 @@ export class ClassesController {
     return this.classesService.listLecturers();
   }
 
+  @Get('lookup/years')
+  listAvailableYears(@CurrentUser() user: PublicUser): Promise<number[]> {
+    return this.classesService.listAvailableYears(user);
+  }
+
   @Get()
   list(
     @CurrentUser() user: PublicUser,
     @Query('search') search?: string,
     @Query('termCode') termCode?: string,
     @Query('status') status?: ClassStatus,
+    @Query('year') year?: string,
   ): Promise<ClassWithDetailsDto[]> {
-    return this.classesService.list(user, search, termCode, status);
+    const trimmedYear = year?.trim();
+    const numericYear = trimmedYear ? Number(trimmedYear) : NaN;
+    const parsedYear =
+      trimmedYear && Number.isInteger(numericYear) ? numericYear : undefined;
+    return this.classesService.list(user, search, termCode, status, parsedYear);
   }
 
   @Get(':id')

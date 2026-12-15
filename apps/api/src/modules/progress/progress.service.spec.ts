@@ -300,7 +300,8 @@ describe('ProgressService', () => {
       enrolledStudent,
     );
     expect(learningView.overallVideoPercent).toBe(80);
-    expect(learningView.classInfo.studentProgressPercent).toBe(80);
+    expect(learningView.completionPercent).toBe(100);
+    expect(learningView.classInfo.studentProgressPercent).toBe(100);
 
     const rows = await progressService.getClassStudentProgress(
       'cls-open',

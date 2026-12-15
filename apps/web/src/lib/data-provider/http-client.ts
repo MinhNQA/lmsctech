@@ -67,6 +67,10 @@ const CODE_VI_MESSAGES: Record<string, string> = {
   FILE_TOO_LARGE: 'Dung lượng tệp vượt quá giới hạn cho phép.',
   QUIZ_HAS_ATTEMPTS:
     'Bài kiểm tra đã có sinh viên làm bài. Không thể sửa cấu trúc đề; chỉ có thể cập nhật đáp án đúng kèm lý do.',
+  QUIZ_LOCKED_BY_LECTURER:
+    'Giảng viên đang tạm khóa bài kiểm tra này cho cả lớp.',
+  QUIZ_LOCKED_FOR_STUDENT:
+    'Giảng viên đã khóa quyền làm bài kiểm tra này đối với tài khoản của bạn.',
   ATTEMPTS_EXHAUSTED: 'Bạn đã sử dụng hết số lượt làm bài cho phép.',
   ATTEMPTS_CANNOT_DECREASE:
     'Không thể giảm số lượt làm bài tối đa xuống thấp hơn hiện tại.',
@@ -83,7 +87,7 @@ const CODE_VI_MESSAGES: Record<string, string> = {
   INVALID_SCORE:
     'Điểm số không hợp lệ. Vui lòng nhập điểm từ 0 đến 10 hoặc chọn Vắng.',
   CLASS_CLOSURE_BLOCKED:
-    'Không thể đóng lớp học phần do vẫn còn bài kiểm tra hoặc bài tập chưa hoàn tất điểm công bố.',
+    'Không thể đóng lớp học phần do vẫn còn bài kiểm tra đang mở chưa hoàn tất.',
   CLASS_ALREADY_CLOSED:
     'Lớp học phần này đã được đóng trước đó.',
 };

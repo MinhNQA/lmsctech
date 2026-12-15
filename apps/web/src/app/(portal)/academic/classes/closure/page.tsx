@@ -15,6 +15,7 @@ import {
   Lock,
   Printer,
   RefreshCw,
+  Search,
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
@@ -31,6 +32,10 @@ export default function ClassClosurePage() {
   const { provider, currentUser, syncLocalCounts } = useDataProvider();
 
   const [classes, setClasses] = useState<ClassWithDetailsDto[]>([]);
+  const [yearsList, setYearsList] = useState<number[]>([]);
+  const [searchFilter, setSearchFilter] = useState('');
+  const [yearFilter, setYearFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState<ClassStatus | ''>('');
   const [selectedClassId, setSelectedClassId] = useState('');
   const [preview, setPreview] = useState<ClassClosurePreviewDto | null>(null);
   const [loadingClasses, setLoadingClasses] = useState(true);
@@ -54,10 +59,14 @@ export default function ClassClosurePage() {
     setLoadingClasses(true);
     setErrorMsg(null);
     try {
-      const list = await provider.classes.list(
-        currentUser.role === UserRole.LECTURER ? { scope: 'teaching' } : undefined,
-      );
+      const [list, fetchedYears] = await Promise.all([
+        provider.classes.list(
+          currentUser.role === UserRole.LECTURER ? { scope: 'teaching' } : undefined,
+        ),
+        provider.classes.listYears().catch(() => [] as number[]),
+      ]);
       setClasses(list);
+      setYearsList(fetchedYears);
       const queryClassId =
         typeof window !== 'undefined'
           ? new URLSearchParams(window.location.search).get('classId')
@@ -82,6 +91,52 @@ export default function ClassClosurePage() {
       setLoadingClasses(false);
     }
   }, [canAccess, currentUser, provider.classes]);
+
+  const availableYears = useMemo(() => {
+    const merged = new Set<number>([
+      ...yearsList,
+      ...classes.map((c) => c.year).filter((y) => Number.isFinite(y)),
+    ]);
+    return Array.from(merged).sort((a, b) => b - a);
+  }, [classes, yearsList]);
+
+  const filteredClasses = useMemo(() => {
+    const q = searchFilter.trim().toLowerCase();
+    return classes.filter((cls) => {
+      if (yearFilter && cls.year !== Number(yearFilter)) {
+        return false;
+      }
+      if (statusFilter && cls.status !== statusFilter) {
+        return false;
+      }
+      if (q) {
+        const haystack =
+          `${cls.code} ${cls.name} ${cls.courseTitle} ${cls.lecturerName} ${cls.year}`.toLowerCase();
+        if (!haystack.includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [classes, searchFilter, statusFilter, yearFilter]);
+
+  useEffect(() => {
+    if (loadingClasses) {
+      return;
+    }
+    if (filteredClasses.length === 0) {
+      setSelectedClassId('');
+      setPreview(null);
+      return;
+    }
+    setSelectedClassId((prev) => {
+      if (prev && filteredClasses.some((c) => c.id === prev)) {
+        return prev;
+      }
+      const readyDemo = filteredClasses.find((c) => c.id === 'cls-db201-ready');
+      return readyDemo?.id ?? filteredClasses[0].id;
+    });
+  }, [filteredClasses, loadingClasses]);
 
   const fetchPreview = useCallback(
     async (classId: string) => {
@@ -126,14 +181,14 @@ export default function ClassClosurePage() {
     try {
       await provider.analytics.exportGradesExcel(
         selectedClassId,
-        `bang-diem-${preview.classInfo.code}.xlsx`,
+        `bao-cao-hoan-thanh-${preview.classInfo.code}.xlsx`,
       );
-      toast.success('Đã xuất và tải xuống tệp bảng điểm Excel (.xlsx).');
+      toast.success('Đã xuất và tải xuống báo cáo hoàn thành (.xlsx).');
     } catch (error) {
       toast.error(
         error instanceof ClientApiError
           ? error.message
-          : 'Không thể xuất bảng điểm Excel.',
+          : 'Không thể xuất báo cáo hoàn thành Excel.',
       );
     } finally {
       setExporting(false);
@@ -162,15 +217,6 @@ export default function ClassClosurePage() {
     }
   };
 
-  const quizBlockersCount = useMemo(
-    () => (preview?.blockers ?? []).filter((b) => b.itemType === 'QUIZ').length,
-    [preview?.blockers],
-  );
-  const assignmentBlockersCount = useMemo(
-    () => (preview?.blockers ?? []).filter((b) => b.itemType === 'ASSIGNMENT').length,
-    [preview?.blockers],
-  );
-
   if (currentUser && !canAccess) {
     return (
       <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
@@ -182,7 +228,7 @@ export default function ClassClosurePage() {
         </h2>
         <p className="mt-2 text-sm text-slate-600">
           Chỉ tài khoản <strong>Giáo vụ</strong>, <strong>Quản trị viên</strong> hoặc{' '}
-          <strong>Giảng viên (chế độ xem trước)</strong> mới có quyền truy cập màn hình Đóng lớp &amp; Xuất điểm.
+          <strong>Giảng viên (chế độ xem trước)</strong> mới có quyền truy cập màn hình Đóng lớp &amp; Báo cáo hoàn thành.
         </p>
         <div className="mt-6">
           <Link
@@ -204,12 +250,12 @@ export default function ClassClosurePage() {
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
-              Kiểm tra Điều kiện, Chốt điểm &amp; Đóng lớp
+              Kiểm tra Điều kiện Hoàn thành &amp; Đóng lớp
             </span>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900">
               {preview?.classInfo
                 ? `${preview.classInfo.code} — ${preview.classInfo.name}`
-                : 'Chọn lớp học phần để kiểm tra chốt điểm'}
+                : 'Chọn lớp học phần để kiểm tra điều kiện đóng lớp'}
             </h2>
           </div>
 
@@ -230,14 +276,14 @@ export default function ClassClosurePage() {
               type="button"
               onClick={() => void handleExportExcel()}
               disabled={!preview || exporting}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-brand-300 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-50"
             >
               {exporting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <FileSpreadsheet className="h-3.5 w-3.5" />
               )}
-              <span>Xuất bảng điểm Excel (.xlsx)</span>
+              <span>Xuất báo cáo hoàn thành (.xlsx)</span>
             </button>
 
             <button
@@ -262,7 +308,7 @@ export default function ClassClosurePage() {
                   }
                   if (!preview.canClose) {
                     toast.error(
-                      `Không thể đóng lớp do vẫn còn ${preview.blockers.length} hạng mục chưa hoàn tất chấm hoặc công bố điểm.`,
+                      `Không thể đóng lớp do vẫn còn ${preview.blockers.length} mục bài kiểm tra chưa hoàn tất.`,
                     );
                     return;
                   }
@@ -281,13 +327,74 @@ export default function ClassClosurePage() {
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="sm:col-span-2">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label
+              htmlFor="closure-class-search"
+              className="mb-1 block text-xs font-semibold text-slate-600"
+            >
+              Tìm tên / mã lớp
+            </label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                id="closure-class-search"
+                type="text"
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+                placeholder="Mã lớp, tên lớp..."
+                className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-brand-600 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="closure-year-filter"
+              className="mb-1 block text-xs font-semibold text-slate-600"
+            >
+              Năm học
+            </label>
+            <select
+              id="closure-year-filter"
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
+            >
+              <option value="">Tất cả năm học</option>
+              {availableYears.map((y) => (
+                <option key={y} value={String(y)}>
+                  Năm {y}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="closure-status-filter"
+              className="mb-1 block text-xs font-semibold text-slate-600"
+            >
+              Trạng thái
+            </label>
+            <select
+              id="closure-status-filter"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as ClassStatus | '')}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value={ClassStatus.OPEN}>Đang mở</option>
+              <option value={ClassStatus.CLOSED}>Đã đóng</option>
+            </select>
+          </div>
+
+          <div>
             <label
               htmlFor="closure-class-select"
               className="mb-1 block text-xs font-semibold text-slate-600"
             >
-              Chọn lớp học phần
+              Chọn lớp học phần ({filteredClasses.length})
             </label>
             <select
               id="closure-class-select"
@@ -295,41 +402,44 @@ export default function ClassClosurePage() {
               onChange={(e) => setSelectedClassId(e.target.value)}
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
             >
-              {classes.length === 0 ? (
-                <option value="">Không có lớp học phần nào</option>
+              {filteredClasses.length === 0 ? (
+                <option value="">Không có lớp học phần phù hợp</option>
               ) : (
-                classes.map((cls) => (
+                filteredClasses.map((cls) => (
                   <option key={cls.id} value={cls.id}>
-                    [{cls.code}] {cls.name} —{' '}
+                    [{cls.code}] {cls.name} (Năm {cls.year}) —{' '}
                     {cls.status === ClassStatus.CLOSED ? 'Đã đóng' : 'Đang mở'}
                   </option>
                 ))
               )}
             </select>
           </div>
-
-          {preview?.classInfo ? (
-            <div className="flex flex-col justify-end rounded-xl border border-brand-100 bg-brand-50/40 px-3.5 py-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Giảng viên:</span>
-                <span className="font-semibold text-slate-800">
-                  {preview.classInfo.lecturerName}
-                </span>
-              </div>
-              <div className="mt-1 flex items-center justify-between">
-                <span className="text-slate-500">Học kỳ / Sĩ số:</span>
-                <span className="font-mono font-semibold text-slate-800">
-                  {preview.classInfo.termCode} · {preview.classInfo.enrolledCount} SV
-                </span>
-              </div>
-            </div>
-          ) : null}
         </div>
+
+        {preview?.classInfo ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-100 bg-brand-50/40 px-3.5 py-2 text-xs">
+            <div className="flex flex-wrap items-center gap-4">
+              <span>
+                <span className="text-slate-500">Giảng viên: </span>
+                <strong className="text-slate-800">{preview.classInfo.lecturerName}</strong>
+              </span>
+              <span>
+                <span className="text-slate-500">Học kỳ / Năm học: </span>
+                <strong className="font-mono text-slate-800">
+                  {preview.classInfo.termCode} · Năm {preview.classInfo.year}
+                </strong>
+              </span>
+            </div>
+            <span className="font-mono font-semibold text-brand-800">
+              Sĩ số: {preview.classInfo.enrolledCount} SV
+            </span>
+          </div>
+        ) : null}
 
         {isLecturerPreview ? (
           <div className="mt-3 rounded-xl border border-brand-200 bg-sun-50 px-4 py-2.5 text-xs text-slate-800">
             <strong>Chế độ xem trước (Giảng viên):</strong> Bạn có thể kiểm tra điều kiện đóng lớp,
-            xuất bảng điểm Excel hoặc in PDF. Chỉ tài khoản <strong>Giáo vụ</strong> hoặc{' '}
+            xuất báo cáo hoàn thành Excel hoặc in PDF. Chỉ tài khoản <strong>Giáo vụ</strong> hoặc{' '}
             <strong>Quản trị viên</strong> mới được thực hiện thao tác <strong>Đóng lớp</strong>.
           </div>
         ) : null}
@@ -347,6 +457,12 @@ export default function ClassClosurePage() {
           description="Nhấn Nạp dữ liệu mẫu ở góc dưới phải hoặc tạo lớp mới trong mục Quản lý lớp học phần."
           icon={<Lock className="h-6 w-6" />}
         />
+      ) : !loadingClasses && filteredClasses.length === 0 ? (
+        <EmptyState
+          title="Không tìm thấy lớp học phần phù hợp"
+          description="Thử thay đổi bộ lọc năm học, trạng thái hoặc từ khóa tìm kiếm."
+          icon={<Search className="h-6 w-6" />}
+        />
       ) : preview ? (
         <>
           {/* Read-Only Banner when alreadyClosed */}
@@ -358,7 +474,7 @@ export default function ClassClosurePage() {
                   Lớp đã đóng — Chỉ xem
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-600">
-                  Mọi hoạt động nộp bài, thi trắc nghiệm, sửa điểm và ghi danh đã bị khóa vĩnh viễn.
+                  Mọi hoạt động thi trắc nghiệm, cập nhật tiến độ và ghi danh đã bị khóa vĩnh viễn.
                   {preview.classInfo.closedAt
                     ? ` Thời điểm đóng lớp: ${new Date(preview.classInfo.closedAt).toLocaleString('vi-VN')}.`
                     : ''}
@@ -387,40 +503,24 @@ export default function ClassClosurePage() {
                     ? 'Đã đóng lớp'
                     : preview.canClose
                       ? 'Đủ điều kiện đóng lớp'
-                      : `Còn ${preview.blockers.length} hạng mục chưa hoàn tất`
+                      : `Còn ${preview.blockers.length} mục bài kiểm tra chưa hoàn tất`
                 }
               />
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="flex items-start gap-3 rounded-xl border border-brand-100 bg-brand-50/40 p-3.5">
-                {quizBlockersCount === 0 ? (
+                {preview.blockers.length === 0 ? (
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
                 ) : (
                   <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                 )}
                 <div className="text-xs">
-                  <p className="font-bold text-slate-900">Bài kiểm tra</p>
+                  <p className="font-bold text-slate-900">Bài kiểm tra trắc nghiệm</p>
                   <p className="mt-0.5 text-slate-600">
-                    {quizBlockersCount === 0
-                      ? 'Không có vướng mắc về lượt thi bài kiểm tra.'
-                      : `${quizBlockersCount} sinh viên chưa hoàn tất bài kiểm tra bắt buộc.`}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 rounded-xl border border-brand-100 bg-brand-50/40 p-3.5">
-                {assignmentBlockersCount === 0 ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
-                ) : (
-                  <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-                )}
-                <div className="text-xs">
-                  <p className="font-bold text-slate-900">Bài tập &amp; Công bố điểm</p>
-                  <p className="mt-0.5 text-slate-600">
-                    {assignmentBlockersCount === 0
-                      ? '100% bài tập đã chấm và công bố điểm.'
-                      : `${assignmentBlockersCount} mục bài tập chưa chấm hoặc chưa công bố.`}
+                    {preview.blockers.length === 0
+                      ? 'Tất cả sinh viên đã hoàn thành bài kiểm tra đang mở'
+                      : `${preview.blockers.length} mục bài kiểm tra chưa hoàn tất`}
                   </p>
                 </div>
               </div>
@@ -438,7 +538,7 @@ export default function ClassClosurePage() {
                       ? 'Lớp đã đóng — Chỉ xem và xuất báo cáo.'
                       : preview.canClose
                         ? 'Sẵn sàng chốt sổ và đóng lớp.'
-                        : 'Cần xử lý hết các hạng mục tồn đọng trước khi đóng.'}
+                        : 'Cần hoàn tất trắc nghiệm trước khi đóng lớp'}
                   </p>
                 </div>
               </div>
@@ -471,7 +571,7 @@ export default function ClassClosurePage() {
                           </td>
                           <td className="px-4 py-2.5">
                             <span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
-                              {blocker.itemType === 'QUIZ' ? 'Trắc nghiệm' : 'Bài tập'}
+                              Trắc nghiệm
                             </span>
                             <span className="text-slate-800">{blocker.itemTitle}</span>
                           </td>
@@ -485,17 +585,18 @@ export default function ClassClosurePage() {
             ) : null}
           </section>
 
-          {/* Gradebook Preview Table (Print-Ready) */}
+          {/* Completion Summary Table (Print-Ready) */}
           <section className="overflow-hidden rounded-2xl border border-brand-900/[0.08] bg-white shadow-sm print:border-slate-300 print:shadow-none">
             <div className="border-b border-slate-200 p-5">
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">
-                    Bảng điểm Tổng hợp Lớp {preview.classInfo.code} — {preview.classInfo.name}
+                    Báo cáo Hoàn thành Lớp {preview.classInfo.code} — {preview.classInfo.name}
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-500">
                     Môn học: {preview.classInfo.courseTitle} · Giảng viên:{' '}
-                    {preview.classInfo.lecturerName} · Học kỳ: {preview.classInfo.termCode}
+                    {preview.classInfo.lecturerName} · Học kỳ: {preview.classInfo.termCode} · Năm{' '}
+                    {preview.classInfo.year}
                   </p>
                 </div>
                 <StatusBadge
@@ -505,8 +606,8 @@ export default function ClassClosurePage() {
               </div>
 
               <p className="mt-2 rounded-xl border border-sun-300 bg-sun-50 px-3 py-1.5 text-[11px] font-medium text-amber-900">
-                {preview.disclaimer ||
-                  'Điểm trung bình tạm tính trên hệ thống học trực tuyến không phải điểm học phần chính thức.'}
+                {preview.note ||
+                  'Kết quả hoàn thành được tổng hợp từ tiến độ xem video bài giảng và tỷ lệ bài kiểm tra trắc nghiệm đạt (>50%).'}
               </p>
             </div>
 
@@ -514,7 +615,7 @@ export default function ClassClosurePage() {
               <div className="p-6">
                 <EmptyState
                   title="Lớp chưa có sinh viên ghi danh"
-                  description="Vui lòng ghi danh sinh viên trong mục Quản lý lớp học phần để hiển thị bảng điểm."
+                  description="Vui lòng ghi danh sinh viên trong mục Quản lý lớp học phần để hiển thị báo cáo hoàn thành."
                 />
               </div>
             ) : (
@@ -525,15 +626,17 @@ export default function ClassClosurePage() {
                       <th className="px-4 py-3">MSSV</th>
                       <th className="px-4 py-3">Họ tên</th>
                       <th className="px-4 py-3 text-right">Video (%)</th>
+                      <th className="px-4 py-3 text-right">Trắc nghiệm đạt</th>
+                      <th className="px-4 py-3 text-right">Hoàn thành (%)</th>
                       {preview.columns.map((col) => (
                         <th key={col.id} className="px-4 py-3 text-right">
                           <span className="block text-[10px] font-normal text-slate-400">
-                            {col.type === 'QUIZ' ? 'Trắc nghiệm' : 'Bài tập'}
+                            Trắc nghiệm
                           </span>
                           <span>{col.title}</span>
                         </th>
                       ))}
-                      <th className="px-4 py-3 text-right text-brand-800">TB tạm tính</th>
+                      <th className="px-4 py-3 text-right text-brand-800">Kết quả lớp</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
@@ -549,28 +652,48 @@ export default function ClassClosurePage() {
                         <td className="px-4 py-3 text-right font-mono font-semibold text-slate-700">
                           {Math.round(row.videoPercent)}%
                         </td>
+                        <td className="px-4 py-3 text-right font-mono font-semibold text-slate-700">
+                          {row.passedQuizzes}/{row.totalQuizzes}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono font-bold text-brand-800">
+                          {Math.round(row.completionPercent)}%
+                        </td>
                         {preview.columns.map((col) => {
-                          const val = row.scores[col.id];
+                          const cell = row.quizResults[col.id];
+                          if (!cell || cell.status === 'Chưa làm') {
+                            return (
+                              <td key={col.id} className="px-4 py-3 text-right">
+                                <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
+                                  Chưa làm
+                                </span>
+                              </td>
+                            );
+                          }
+                          const formattedScore =
+                            cell.score !== null ? cell.score.toFixed(1) : '—';
+                          if (cell.status === 'Đạt' || cell.passed) {
+                            return (
+                              <td key={col.id} className="px-4 py-3 text-right">
+                                <span className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 font-semibold text-brand-700">
+                                  Đạt ({formattedScore})
+                                </span>
+                              </td>
+                            );
+                          }
                           return (
-                            <td key={col.id} className="px-4 py-3 text-right font-mono">
-                              {val === 'Vắng' ? (
-                                <span className="rounded bg-red-50 px-1.5 py-0.5 font-sans font-semibold text-red-700">
-                                  Vắng
-                                </span>
-                              ) : typeof val === 'number' ? (
-                                <span className="font-semibold text-slate-900">
-                                  {val.toFixed(2)}
-                                </span>
-                              ) : (
-                                <span className="text-slate-400">—</span>
-                              )}
+                            <td key={col.id} className="px-4 py-3 text-right">
+                              <span className="inline-flex items-center rounded-full border border-sun-200 bg-sun-50 px-2 py-0.5 font-semibold text-sun-800">
+                                Chưa đạt ({formattedScore})
+                              </span>
                             </td>
                           );
                         })}
-                        <td className="px-4 py-3 text-right font-mono font-bold text-brand-700">
-                          {row.provisionalAverage !== null
-                            ? row.provisionalAverage.toFixed(2)
-                            : '—'}
+                        <td className="px-4 py-3 text-right">
+                          <StatusBadge
+                            tone={row.isCompleted ? 'success' : 'sun'}
+                            withDot
+                            label={row.isCompleted ? 'Đã hoàn thành' : 'Chưa hoàn thành'}
+                          />
                         </td>
                       </tr>
                     ))}
@@ -611,7 +734,7 @@ export default function ClassClosurePage() {
 
             <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-900">
               <strong>Cảnh báo không thể hoàn tác:</strong> Sau khi đóng lớp, toàn bộ dữ
-              liệu điểm số, bài nộp, lượt làm bài kiểm tra và danh sách ghi danh sẽ chuyển sang chế độ{' '}
+              liệu hoàn thành học tập, lượt làm bài kiểm tra và danh sách ghi danh sẽ chuyển sang chế độ{' '}
               <strong>Chỉ xem</strong> và không thể mở lại. Hành động này sẽ được ghi nhận vào Nhật ký hệ thống.
             </div>
 

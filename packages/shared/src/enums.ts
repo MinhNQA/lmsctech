@@ -51,6 +51,13 @@ export enum SubmissionStatus {
   DA_CO_DIEM = 'DaCoDiem',
 }
 
+export enum ClassPostType {
+  ANNOUNCEMENT = 'ANNOUNCEMENT',
+  TASK = 'TASK',
+  NOTE = 'NOTE',
+  MATERIAL = 'MATERIAL',
+}
+
 export enum AuditAction {
   USER_CREATED = 'USER_CREATED',
   USER_UPDATED = 'USER_UPDATED',
@@ -58,6 +65,7 @@ export enum AuditAction {
   USER_ROLE_CHANGED = 'USER_ROLE_CHANGED',
   PASSWORD_RESET = 'PASSWORD_RESET',
   QUIZ_KEY_UPDATED = 'QUIZ_KEY_UPDATED',
+  QUIZ_LOCK_UPDATED = 'QUIZ_LOCK_UPDATED',
   GRADE_EDITED = 'GRADE_EDITED',
   CLASS_CLOSED = 'CLASS_CLOSED',
 }

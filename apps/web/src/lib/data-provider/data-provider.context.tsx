@@ -68,6 +68,7 @@ const EMPTY_COUNTS: CollectionCounts = {
   quiz_attempts: 0,
   assignments: 0,
   submissions: 0,
+  class_posts: 0,
   audit_logs: 0,
 };
 

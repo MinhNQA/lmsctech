@@ -12,10 +12,13 @@ export const STORAGE_KEYS = {
   quiz_attempts: `${STORAGE_KEY_PREFIX}quiz_attempts`,
   assignments: `${STORAGE_KEY_PREFIX}assignments`,
   submissions: `${STORAGE_KEY_PREFIX}submissions`,
+  class_posts: `${STORAGE_KEY_PREFIX}class_posts`,
   audit_logs: `${STORAGE_KEY_PREFIX}audit_logs`,
 } as const;
 
 export const VIDEO_GATE_THRESHOLD_PERCENT = 80;
+export const QUIZ_PASS_THRESHOLD_PERCENT = 50;
+export const QUIZ_PASS_SCORE_MIN_EXCLUSIVE = 5;
 export const MAX_CLASS_SUPPLEMENT_BYTES = 500 * 1024 * 1024;
 export const MAX_SUBMISSION_BYTES = 50 * 1024 * 1024;
 
@@ -34,6 +37,17 @@ export const ALLOWED_SUPPLEMENT_EXTENSIONS = [
   '.pptx',
   '.doc',
   '.docx',
+] as const;
+
+export const ALLOWED_FORUM_ATTACHMENT_EXTENSIONS = [
+  '.pdf',
+  '.doc',
+  '.docx',
+  '.ppt',
+  '.pptx',
+  '.xls',
+  '.xlsx',
+  '.zip',
 ] as const;
 
 export const LOGIN_LOCKOUT_THRESHOLD = 5;

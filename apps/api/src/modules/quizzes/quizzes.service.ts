@@ -31,8 +31,10 @@ import {
   type StudentQuizResultsSummaryDto,
   UserRole,
   type VideoItem,
+  type VideoProgressEntity,
 } from '@lms/shared';
 import { randomUUID } from 'node:crypto';
+import { isQuizPassed } from '../../common/utils/completion.util';
 import { computeChapterWatchSummary } from '../../common/utils/video-intervals.util';
 import { PersistenceRouterService } from '../../database/persistence-router.service';
 import { AuditService } from '../audit/audit.service';
@@ -43,6 +45,7 @@ import { ImportQuestionsDto } from './dto/import-questions.dto';
 import { SaveAnswersDto } from './dto/save-answers.dto';
 import { SubmitQuizDto } from './dto/submit-quiz.dto';
 import { UpdateQuizDto } from './dto/update-quiz.dto';
+import { UpdateQuizLockDto } from './dto/update-quiz-lock.dto';
 
 export type SanitizedQuizEntity = Omit<QuizEntity, 'questions'> & {
   questions: SanitizedQuizQuestion[];
@@ -171,55 +174,14 @@ export class QuizzesService {
       .map((quiz) => {
         const cls = classById.get(quiz.classId);
         const course = cls ? courseById.get(cls.courseId) : undefined;
-        const chapter = course?.chapters.find((ch) => ch.id === quiz.chapterId);
         const quizAttempts = attemptsByQuiz.get(quiz.id) ?? [];
-
-        const item: QuizListItemDto = {
-          id: quiz.id,
-          classId: quiz.classId,
-          chapterId: quiz.chapterId,
-          chapterTitle: chapter?.title ?? '',
-          title: quiz.title,
-          description: quiz.description,
-          status: quiz.status,
-          durationMin: quiz.durationMin,
-          openAt: quiz.openAt,
-          closeAt: quiz.closeAt,
-          maxAttempts: quiz.maxAttempts,
-          shuffleQuestions: quiz.shuffleQuestions,
-          shuffleOptions: quiz.shuffleOptions,
-          showAnswersPolicy: quiz.showAnswersPolicy,
-          questionCount: quiz.questions.length,
-          attemptCountTotal: quizAttempts.length,
-        };
-
-        if (user.role === UserRole.STUDENT) {
-          const myAttempts = quizAttempts.filter(
-            (a) => a.studentId === user.id,
-          );
-          const activeAttempt = myAttempts.find(
-            (a) => a.status === AttemptStatus.DANG_LAM,
-          );
-          const chapterVideos = this.collectChapterVideos(chapter);
-          const videoIds = new Set(chapterVideos.map((v) => v.id));
-          const classChapterProgress = studentVideoProgress.filter(
-            (p) => p.classId === quiz.classId && videoIds.has(p.videoId),
-          );
-          const watchSummary = computeChapterWatchSummary(
-            chapterVideos,
-            classChapterProgress,
-          );
-
-          item.attemptsUsed = myAttempts.length;
-          item.allowedAttempts = this.computeAllowedAttempts(quiz, user.id);
-          item.bestScore = this.computeBestScore(myAttempts);
-          item.activeAttemptId = activeAttempt?.id ?? null;
-          item.chapterVideoPercent = watchSummary.percent;
-          item.videoGateUnlocked = watchSummary.unlocked;
-          item.bypassedNoVideo = chapterVideos.length === 0;
-        }
-
-        return item;
+        return this.buildQuizListItem(
+          quiz,
+          course,
+          quizAttempts,
+          user,
+          studentVideoProgress,
+        );
       })
       .sort((a, b) => a.openAt.localeCompare(b.openAt));
   }
@@ -249,8 +211,9 @@ export class QuizzesService {
         });
       }
 
+      const { lockedStudentIds: _omitLockedStudentIds, ...studentQuiz } = quiz;
       return {
-        ...quiz,
+        ...studentQuiz,
         extraAttemptGrants: quiz.extraAttemptGrants.filter(
           (g) => g.studentId === user.id,
         ),
@@ -297,6 +260,8 @@ export class QuizzesService {
       shuffleQuestions: dto.shuffleQuestions ?? false,
       shuffleOptions: dto.shuffleOptions ?? false,
       showAnswersPolicy: dto.showAnswersPolicy ?? 'AFTER_CLOSE',
+      isLockedForClass: false,
+      lockedStudentIds: [],
       extraAttemptGrants: [],
       questions: normalizedQuestions,
       createdAt: now,
@@ -626,6 +591,8 @@ export class QuizzesService {
       shuffleQuestions: sourceQuiz.shuffleQuestions,
       shuffleOptions: sourceQuiz.shuffleOptions,
       showAnswersPolicy: sourceQuiz.showAnswersPolicy,
+      isLockedForClass: false,
+      lockedStudentIds: [],
       extraAttemptGrants: [],
       questions: clonedQuestions,
       createdAt: now,
@@ -678,6 +645,107 @@ export class QuizzesService {
     return updated!;
   }
 
+  /**
+   * Updates whole-class or per-student lock state for a quiz and records an audit entry.
+   */
+  async updateLock(
+    quizId: string,
+    dto: UpdateQuizLockDto,
+    actor: PublicUser,
+  ): Promise<QuizListItemDto> {
+    const quiz = await this.findQuizOrThrow(quizId);
+    const cls = await this.findClassOrThrow(quiz.classId);
+    this.assertLecturerOrAdminOwner(cls, actor);
+    this.assertClassOpen(cls);
+
+    const needsEnrollmentValidation =
+      dto.lockedStudentIds !== undefined || dto.studentId !== undefined;
+    if (needsEnrollmentValidation) {
+      const enrollments = await this.persistence.enrollments.findMany({
+        classId: cls.id,
+      });
+      const enrolledStudentIds = new Set(enrollments.map((e) => e.studentId));
+
+      if (dto.lockedStudentIds !== undefined) {
+        const hasInvalidStudent = dto.lockedStudentIds.some(
+          (sid) => !enrolledStudentIds.has(sid),
+        );
+        if (hasInvalidStudent) {
+          throw new BadRequestException({
+            code: 'STUDENT_NOT_ENROLLED',
+            message: 'Có sinh viên chưa được ghi danh vào lớp học này.',
+          });
+        }
+      }
+
+      if (dto.studentId !== undefined && !enrolledStudentIds.has(dto.studentId)) {
+        throw new BadRequestException({
+          code: 'STUDENT_NOT_ENROLLED',
+          message: 'Sinh viên chưa được ghi danh vào lớp học này.',
+        });
+      }
+    }
+
+    const prevIsLockedForClass = Boolean(quiz.isLockedForClass);
+    const prevLockedStudentIds = Array.from(
+      new Set(quiz.lockedStudentIds ?? []),
+    );
+
+    const nextIsLockedForClass =
+      dto.isLockedForClass !== undefined
+        ? dto.isLockedForClass
+        : prevIsLockedForClass;
+
+    const nextLockedSet = new Set(
+      dto.lockedStudentIds !== undefined
+        ? dto.lockedStudentIds
+        : prevLockedStudentIds,
+    );
+
+    if (dto.studentId !== undefined) {
+      const shouldLock =
+        dto.locked !== undefined ? dto.locked : !nextLockedSet.has(dto.studentId);
+      if (shouldLock) {
+        nextLockedSet.add(dto.studentId);
+      } else {
+        nextLockedSet.delete(dto.studentId);
+      }
+    }
+
+    const nextLockedStudentIds = Array.from(nextLockedSet);
+    const now = new Date().toISOString();
+
+    const updated = await this.persistence.quizzes.updateById(quiz.id, {
+      isLockedForClass: nextIsLockedForClass,
+      lockedStudentIds: nextLockedStudentIds,
+      updatedAt: now,
+    });
+
+    await this.auditService.record({
+      actorId: actor.id,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+      action: AuditAction.QUIZ_LOCK_UPDATED,
+      targetType: 'quiz',
+      targetId: quiz.id,
+      oldValue: {
+        isLockedForClass: prevIsLockedForClass,
+        lockedStudentIds: prevLockedStudentIds,
+      },
+      newValue: {
+        isLockedForClass: nextIsLockedForClass,
+        lockedStudentIds: nextLockedStudentIds,
+      },
+    });
+
+    const [course, quizAttempts] = await Promise.all([
+      this.persistence.courses.findById(cls.courseId),
+      this.persistence.quizAttempts.findMany({ quizId: quiz.id }),
+    ]);
+
+    return this.buildQuizListItem(updated!, course ?? undefined, quizAttempts, actor);
+  }
+
   async startAttempt(
     quizId: string,
     student: PublicUser,
@@ -693,6 +761,8 @@ export class QuizzesService {
         message: 'Quiz chưa được xuất bản.',
       });
     }
+
+    this.assertQuizNotLockedForStudent(quiz, student.id);
 
     const nowMs = Date.now();
     let studentAttempts = await this.persistence.quizAttempts.findMany({
@@ -797,6 +867,7 @@ export class QuizzesService {
     const attempt = await this.findAttemptOrThrow(attemptId);
     this.assertAttemptOwner(attempt, student.id);
     const quiz = await this.findQuizOrThrow(attempt.quizId);
+    this.assertQuizNotLockedForStudent(quiz, student.id);
 
     const nowMs = Date.now();
     const resolved = await this.expireAttemptIfNeeded(attempt, quiz, nowMs);
@@ -813,6 +884,7 @@ export class QuizzesService {
     const attempt = await this.findAttemptOrThrow(attemptId);
     this.assertAttemptOwner(attempt, student.id);
     const quiz = await this.findQuizOrThrow(attempt.quizId);
+    this.assertQuizNotLockedForStudent(quiz, student.id);
 
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
@@ -906,6 +978,7 @@ export class QuizzesService {
     const attempt = await this.findAttemptOrThrow(attemptId);
     this.assertAttemptOwner(attempt, student.id);
     const quiz = await this.findQuizOrThrow(attempt.quizId);
+    this.assertQuizNotLockedForStudent(quiz, student.id);
 
     const effectiveKey = idempotencyKey?.trim() || dto.idempotencyKey?.trim();
 
@@ -1001,6 +1074,9 @@ export class QuizzesService {
 
     attempts.sort((a, b) => a.attemptNo - b.attemptNo);
 
+    const bestScore = this.computeBestScore(attempts);
+    const lockInfo = this.getQuizLockInfo(quiz, student);
+
     return {
       quizId: quiz.id,
       quizTitle: quiz.title,
@@ -1008,7 +1084,11 @@ export class QuizzesService {
       maxAttempts: quiz.maxAttempts,
       allowedAttempts: this.computeAllowedAttempts(quiz, student.id),
       attemptsUsed: attempts.length,
-      bestScore: this.computeBestScore(attempts),
+      bestScore,
+      scorePercent: this.computeScorePercent(bestScore),
+      passed: isQuizPassed(bestScore),
+      isLockedForCurrentStudent: lockInfo.isLockedForCurrentStudent,
+      lockReason: lockInfo.lockReason,
       canViewAnswers: this.canViewAnswers(quiz, nowMs),
       attempts,
     };
@@ -1133,6 +1213,8 @@ export class QuizzesService {
       totalQuestions: quiz.questions.length,
       correctCount: graded.correctCount,
       score,
+      scorePercent: this.computeScorePercent(score) ?? 0,
+      passed: isQuizPassed(score),
       bestScore,
       canViewAnswers: canView,
     };
@@ -1252,6 +1334,123 @@ export class QuizzesService {
       .filter((g) => g.studentId === studentId)
       .reduce((sum, g) => sum + g.extraAttempts, 0);
     return quiz.maxAttempts + extra;
+  }
+
+  private computeScorePercent(score: number | null | undefined): number | null {
+    if (score === null || score === undefined || !Number.isFinite(score)) {
+      return null;
+    }
+    return Math.round(score * 10 * 100) / 100;
+  }
+
+  private getQuizLockInfo(
+    quiz: QuizEntity,
+    user: PublicUser,
+  ): { isLockedForCurrentStudent: boolean; lockReason: string | null } {
+    if (user.role !== UserRole.STUDENT) {
+      return { isLockedForCurrentStudent: false, lockReason: null };
+    }
+    if (quiz.isLockedForClass) {
+      return {
+        isLockedForCurrentStudent: true,
+        lockReason: 'Giảng viên đang khóa bài kiểm tra này cho cả lớp.',
+      };
+    }
+    if ((quiz.lockedStudentIds ?? []).includes(user.id)) {
+      return {
+        isLockedForCurrentStudent: true,
+        lockReason:
+          'Giảng viên đã khóa quyền làm bài kiểm tra này đối với bạn.',
+      };
+    }
+    return { isLockedForCurrentStudent: false, lockReason: null };
+  }
+
+  private assertQuizNotLockedForStudent(
+    quiz: QuizEntity,
+    studentId: string,
+  ): void {
+    if (quiz.isLockedForClass) {
+      throw new ForbiddenException({
+        code: 'QUIZ_LOCKED_BY_LECTURER',
+        message: 'Giảng viên đang khóa bài kiểm tra này cho cả lớp.',
+      });
+    }
+    if ((quiz.lockedStudentIds ?? []).includes(studentId)) {
+      throw new ForbiddenException({
+        code: 'QUIZ_LOCKED_FOR_STUDENT',
+        message: 'Giảng viên đã khóa quyền làm bài kiểm tra này đối với bạn.',
+      });
+    }
+  }
+
+  private buildQuizListItem(
+    quiz: QuizEntity,
+    course: CourseEntity | undefined,
+    quizAttempts: readonly QuizAttemptEntity[],
+    user: PublicUser,
+    studentVideoProgress: readonly VideoProgressEntity[] = [],
+  ): QuizListItemDto {
+    const chapter = course?.chapters.find((ch) => ch.id === quiz.chapterId);
+    const canSeeLockedStudents =
+      user.role === UserRole.ADMIN ||
+      user.role === UserRole.LECTURER ||
+      user.role === UserRole.ACADEMIC_STAFF;
+    const lockInfo = this.getQuizLockInfo(quiz, user);
+
+    const item: QuizListItemDto = {
+      id: quiz.id,
+      classId: quiz.classId,
+      chapterId: quiz.chapterId,
+      chapterTitle: chapter?.title ?? '',
+      title: quiz.title,
+      description: quiz.description,
+      status: quiz.status,
+      durationMin: quiz.durationMin,
+      openAt: quiz.openAt,
+      closeAt: quiz.closeAt,
+      maxAttempts: quiz.maxAttempts,
+      shuffleQuestions: quiz.shuffleQuestions,
+      shuffleOptions: quiz.shuffleOptions,
+      showAnswersPolicy: quiz.showAnswersPolicy,
+      isLockedForClass: Boolean(quiz.isLockedForClass),
+      ...(canSeeLockedStudents
+        ? { lockedStudentIds: [...(quiz.lockedStudentIds ?? [])] }
+        : {}),
+      isLockedForCurrentStudent: lockInfo.isLockedForCurrentStudent,
+      lockReason: lockInfo.lockReason,
+      questionCount: quiz.questions.length,
+      attemptCountTotal: quizAttempts.length,
+    };
+
+    if (user.role === UserRole.STUDENT) {
+      const myAttempts = quizAttempts.filter((a) => a.studentId === user.id);
+      const activeAttempt = myAttempts.find(
+        (a) => a.status === AttemptStatus.DANG_LAM,
+      );
+      const chapterVideos = this.collectChapterVideos(chapter);
+      const videoIds = new Set(chapterVideos.map((v) => v.id));
+      const classChapterProgress = studentVideoProgress.filter(
+        (p) => p.classId === quiz.classId && videoIds.has(p.videoId),
+      );
+      const watchSummary = computeChapterWatchSummary(
+        chapterVideos,
+        classChapterProgress,
+      );
+      const bestScore = this.computeBestScore(myAttempts);
+
+      item.attemptsUsed = myAttempts.length;
+      item.allowedAttempts = this.computeAllowedAttempts(quiz, user.id);
+      item.bestScore = bestScore;
+      item.scorePercent = this.computeScorePercent(bestScore);
+      item.passed = isQuizPassed(bestScore);
+      item.activeAttemptId = activeAttempt?.id ?? null;
+      item.chapterVideoPercent = watchSummary.percent;
+      item.videoGateUnlocked = watchSummary.unlocked;
+      item.bypassedNoVideo = chapterVideos.length === 0;
+    }
+
+    return item;
   }
 
   private computeBestScore(

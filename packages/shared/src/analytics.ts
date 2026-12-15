@@ -1,13 +1,36 @@
 import { ChapterProgressSummaryDto, ClassWithDetailsDto } from './courses';
 import { AuditLogEntity } from './entities';
-import { AuditAction, ClassStatus } from './enums';
+import { AuditAction, ClassPostType, ClassStatus } from './enums';
 
 export interface StudentPendingItemDto {
-  type: 'QUIZ' | 'ASSIGNMENT';
+  type: 'QUIZ' | 'FORUM_TASK';
   id: string;
   title: string;
   dueAt?: string;
   chapterId?: string;
+}
+
+export interface StudentContinueLessonDto {
+  classId: string;
+  classCode: string;
+  className: string;
+  courseTitle: string;
+  chapterId: string;
+  chapterTitle: string;
+  lessonId: string;
+  lessonTitle: string;
+  videoId?: string | null;
+  videoPercent: number;
+  completionPercent: number;
+}
+
+export interface StudentUpcomingForumTaskDto {
+  id: string;
+  classId: string;
+  title: string;
+  type: ClassPostType;
+  deadline: string;
+  attachmentCount: number;
 }
 
 export interface StudentQuizScoreItemDto {
@@ -16,16 +39,10 @@ export interface StudentQuizScoreItemDto {
   chapterId: string;
   attemptsUsed: number;
   bestScore: number | null;
-}
-
-export interface StudentAssignmentScoreItemDto {
-  assignmentId: string;
-  title: string;
-  deadline: string;
-  status: string;
-  score: number | null;
-  isAbsent: boolean;
-  isPublished: boolean;
+  scorePercent: number | null;
+  passed: boolean;
+  isLockedForStudent?: boolean;
+  lockReason?: string | null;
 }
 
 export interface StudentCourseDashboardItemDto {
@@ -34,14 +51,22 @@ export interface StudentCourseDashboardItemDto {
   className: string;
   courseTitle: string;
   lecturerName: string;
+  year: number;
   classStatus: ClassStatus;
   overallVideoPercent: number;
+  videoCompletionPercent: number;
+  quizCompletionPercent: number;
+  completionPercent: number;
+  completedVideos: number;
+  totalVideos: number;
+  passedQuizzes: number;
+  totalQuizzes: number;
+  isCompleted: boolean;
+  nextLesson: StudentContinueLessonDto | null;
+  upcomingForumTasks: StudentUpcomingForumTaskDto[];
   chapters: ChapterProgressSummaryDto[];
   quizzes: StudentQuizScoreItemDto[];
-  assignments: StudentAssignmentScoreItemDto[];
   pendingItems: StudentPendingItemDto[];
-  provisionalAverage: number | null;
-  isOfficial: false;
 }
 
 export interface StudentDashboardResponseDto {
@@ -49,14 +74,15 @@ export interface StudentDashboardResponseDto {
   studentCode?: string;
   fullName: string;
   totalClasses: number;
+  completedClassesCount: number;
   averageVideoPercent: number;
+  averageCompletionPercent: number;
   totalPendingItems: number;
-  overallProvisionalAverage: number | null;
-  disclaimer: string;
+  continueLessons: StudentContinueLessonDto[];
   courses: StudentCourseDashboardItemDto[];
 }
 
-export interface ScoreDistributionBucketDto {
+export interface CompletionDistributionBucketDto {
   label: string;
   min: number;
   max: number;
@@ -69,31 +95,33 @@ export interface LecturerStudentProgressDetailDto {
   fullName: string;
   email: string;
   overallVideoPercent: number;
-  chaptersUnlocked: number;
-  totalChapters: number;
+  videoCompletionPercent: number;
+  quizCompletionPercent: number;
+  completionPercent: number;
+  completedVideos: number;
+  totalVideos: number;
+  passedQuizzes: number;
+  totalQuizzes: number;
+  isCompleted: boolean;
   quizScores: {
     quizId: string;
     title: string;
     bestScore: number | null;
-  }[];
-  assignmentScores: {
-    assignmentId: string;
-    title: string;
-    score: number | null;
-    isAbsent: boolean;
-    isPublished: boolean;
-    status: string;
+    scorePercent: number | null;
+    passed: boolean;
+    isLockedForStudent: boolean;
   }[];
   pendingCount: number;
-  provisionalAverage: number | null;
 }
 
 export interface ClassMonitorResponseDto {
   classInfo: ClassWithDetailsDto;
   totalStudents: number;
+  completedStudentCount: number;
+  incompleteStudentCount: number;
   averageVideoPercent: number;
-  averageProvisionalScore: number | null;
-  scoreDistribution: ScoreDistributionBucketDto[];
+  averageCompletionPercent: number;
+  completionDistribution: CompletionDistributionBucketDto[];
   students: LecturerStudentProgressDetailDto[];
 }
 
@@ -101,7 +129,7 @@ export interface ClosureBlockerDto {
   studentId: string;
   studentCode: string;
   fullName: string;
-  itemType: 'QUIZ' | 'ASSIGNMENT';
+  itemType: 'QUIZ';
   itemId: string;
   itemTitle: string;
   reason: string;
@@ -109,8 +137,14 @@ export interface ClosureBlockerDto {
 
 export interface GradebookColumnDto {
   id: string;
-  type: 'QUIZ' | 'ASSIGNMENT';
+  type: 'QUIZ';
   title: string;
+}
+
+export interface GradebookQuizResultCell {
+  score: number | null;
+  passed: boolean;
+  status: 'Đạt' | 'Chưa đạt' | 'Chưa làm';
 }
 
 export interface GradebookRowDto {
@@ -119,8 +153,11 @@ export interface GradebookRowDto {
   fullName: string;
   email: string;
   videoPercent: number;
-  scores: Record<string, number | 'Vắng' | null>;
-  provisionalAverage: number | null;
+  completionPercent: number;
+  passedQuizzes: number;
+  totalQuizzes: number;
+  isCompleted: boolean;
+  quizResults: Record<string, GradebookQuizResultCell>;
 }
 
 export interface ClassClosurePreviewDto {
@@ -130,7 +167,7 @@ export interface ClassClosurePreviewDto {
   blockers: ClosureBlockerDto[];
   columns: GradebookColumnDto[];
   rows: GradebookRowDto[];
-  disclaimer: string;
+  note: string;
 }
 
 export interface AuditLogsQueryDto {

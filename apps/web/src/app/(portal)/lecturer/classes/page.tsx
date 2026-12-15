@@ -10,16 +10,17 @@ import {
   ArrowLeft,
   Calendar,
   ClipboardCheck,
-  FileCheck2,
   FileText,
   GraduationCap,
+  MessageSquareText,
   PlayCircle,
   RefreshCw,
+  Search,
   ShieldAlert,
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { EmptyState } from '@/components/shell/EmptyState';
 import { StatusBadge } from '@/components/shell/StatusBadge';
 import { useDataProvider } from '@/lib/data-provider/data-provider.context';
@@ -30,6 +31,10 @@ export default function LecturerClassesPage() {
   const { provider, currentUser } = useDataProvider();
 
   const [classes, setClasses] = useState<ClassWithDetailsDto[]>([]);
+  const [years, setYears] = useState<number[]>([]);
+  const [yearFilter, setYearFilter] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | ClassStatus>('ALL');
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -45,8 +50,15 @@ export default function LecturerClassesPage() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const list = await provider.classes.list({ scope: 'teaching' });
+      const [list, yearList] = await Promise.all([
+        provider.classes.list({ scope: 'teaching' }),
+        provider.classes.listYears().catch(() => []),
+      ]);
       setClasses(list);
+      const mergedYears = Array.from(
+        new Set([...yearList, ...list.map((c) => c.year).filter(Boolean)]),
+      ).sort((a, b) => b - a);
+      setYears(mergedYears);
     } catch (error) {
       setErrorMsg(
         error instanceof ClientApiError
@@ -61,6 +73,27 @@ export default function LecturerClassesPage() {
   useEffect(() => {
     void fetchClasses();
   }, [fetchClasses]);
+
+  const filteredClasses = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return classes.filter((cls) => {
+      if (yearFilter !== 'ALL' && cls.year !== Number(yearFilter)) {
+        return false;
+      }
+      if (statusFilter !== 'ALL' && cls.status !== statusFilter) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      return (
+        cls.code.toLowerCase().includes(q) ||
+        cls.name.toLowerCase().includes(q) ||
+        cls.courseTitle.toLowerCase().includes(q) ||
+        cls.courseCode.toLowerCase().includes(q)
+      );
+    });
+  }, [classes, search, statusFilter, yearFilter]);
 
   if (currentUser && !canAccess) {
     return (
@@ -97,7 +130,7 @@ export default function LecturerClassesPage() {
               Lớp giảng dạy được phân công
             </span>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900">
-              Danh sách Lớp phụ trách ({classes.length})
+              Danh sách Lớp phụ trách ({filteredClasses.length}/{classes.length})
             </h2>
           </div>
 
@@ -110,10 +143,53 @@ export default function LecturerClassesPage() {
             <span>Làm mới</span>
           </button>
         </div>
+
+        {/* Filters */}
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative sm:col-span-2">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm kiếm theo tên lớp, mã lớp hoặc tên khóa học..."
+              className="w-full rounded-xl border border-brand-200 bg-brand-50/30 py-2 pl-9 pr-3 text-sm focus:border-brand-600 focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <select
+              aria-label="Lọc theo năm học"
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value)}
+              className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
+            >
+              <option value="ALL">Tất cả năm học</option>
+              {years.map((y) => (
+                <option key={y} value={String(y)}>
+                  Năm học {y}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <select
+              aria-label="Lọc theo trạng thái lớp"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'ALL' | ClassStatus)}
+              className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
+            >
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value={ClassStatus.OPEN}>Đang mở</option>
+              <option value={ClassStatus.CLOSED}>Đã đóng</option>
+            </select>
+          </div>
+        </div>
       </section>
 
       {errorMsg ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {errorMsg}
         </div>
       ) : null}
@@ -124,9 +200,15 @@ export default function LecturerClassesPage() {
           description="Nạp dữ liệu mẫu hoặc liên hệ Giáo vụ để được phân công giảng dạy."
           icon={<GraduationCap className="h-6 w-6" />}
         />
+      ) : filteredClasses.length === 0 && !loading ? (
+        <EmptyState
+          title="Không tìm thấy lớp học phần phù hợp"
+          description="Thử thay đổi năm học, trạng thái hoặc từ khóa tìm kiếm."
+          icon={<GraduationCap className="h-6 w-6" />}
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {classes.map((cls) => {
+          {filteredClasses.map((cls) => {
             const isClosed = cls.status === ClassStatus.CLOSED;
             const usedPercent = Math.min(
               100,
@@ -143,9 +225,12 @@ export default function LecturerClassesPage() {
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
-                      {cls.code}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-lg bg-brand-700 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+                        {cls.code}
+                      </span>
+                      <StatusBadge tone="sun" label={`Năm ${cls.year}`} />
+                    </div>
                     <StatusBadge
                       tone={isClosed ? 'neutral' : 'success'}
                       withDot
@@ -157,7 +242,7 @@ export default function LecturerClassesPage() {
                     {cls.name}
                   </h3>
                   <p className="mt-0.5 text-xs font-medium text-brand-700">
-                    {cls.courseTitle} ({cls.courseCode}) · {cls.termCode}
+                    {cls.courseTitle} ({cls.courseCode})
                   </p>
 
                   <div className="mt-3 space-y-1 text-xs text-slate-600">
@@ -203,11 +288,11 @@ export default function LecturerClassesPage() {
                     <span>Bài kiểm tra</span>
                   </Link>
                   <Link
-                    href={`/lecturer/classes/${cls.id}/assignments`}
+                    href={`/lecturer/classes/${cls.id}/forum`}
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-800 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-900"
                   >
-                    <FileCheck2 className="h-3.5 w-3.5" />
-                    <span>Bài tập tự luận</span>
+                    <MessageSquareText className="h-3.5 w-3.5" />
+                    <span>Diễn đàn / Thông báo</span>
                   </Link>
                   <Link
                     href={`/lecturer/classes/${cls.id}/materials`}
@@ -221,7 +306,7 @@ export default function LecturerClassesPage() {
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-50"
                   >
                     <PlayCircle className="h-3.5 w-3.5 text-brand-600" />
-                    <span>Xem bài giảng</span>
+                    <span>Xem giao diện học</span>
                   </Link>
                 </div>
               </article>

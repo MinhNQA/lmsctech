@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -13,6 +14,18 @@ export class UpdateClassDto implements UpdateClassRequestDto {
   @IsString()
   @IsNotEmpty({ message: 'Tên lớp học không được để trống.' })
   name?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty({ message: 'Học kỳ không được để trống.' })
+  termCode?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Năm học phải là số nguyên.' })
+  @Min(2000, { message: 'Năm học phải từ 2000 đến 2100.' })
+  @Max(2100, { message: 'Năm học phải từ 2000 đến 2100.' })
+  year?: number;
 
   @IsOptional()
   @IsString()

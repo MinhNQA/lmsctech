@@ -15,10 +15,13 @@ import {
   ClassLearningViewDto,
   ClassMaterialQuotaDto,
   ClassMonitorResponseDto,
+  ClassPostEntity,
+  ClassPostType,
   ClassWithDetailsDto,
   CourseEntity,
   CreateAssignmentRequestDto,
   CreateChapterRequestDto,
+  CreateClassPostRequestDto,
   CreateClassRequestDto,
   CreateCourseRequestDto,
   CreateLessonRequestDto,
@@ -56,10 +59,12 @@ import {
   SystemStateDto,
   UpdateAssignmentRequestDto,
   UpdateChapterRequestDto,
+  UpdateClassPostRequestDto,
   UpdateClassRequestDto,
   UpdateCourseRequestDto,
   UpdateLessonRequestDto,
   UpdateProfileRequestDto,
+  UpdateQuizLockRequestDto,
   UpdateQuizRequestDto,
   UpdateSystemConfigDto,
   UpdateUserRequestDto,
@@ -77,6 +82,7 @@ import {
   AuthProviderNamespace,
   ClassesListQuery,
   ClassesProviderNamespace,
+  ClassPostsProviderNamespace,
   CoursesListQuery,
   CoursesProviderNamespace,
   IDataProvider,
@@ -235,6 +241,9 @@ function buildClassesListPath(query?: ClassesListQuery): string {
   }
   if (query.status) {
     params.set('status', query.status);
+  }
+  if (typeof query.year === 'number' && Number.isFinite(query.year)) {
+    params.set('year', String(query.year));
   }
   if (query.courseId) {
     params.set('courseId', query.courseId);
@@ -504,6 +513,7 @@ export function createClassesNamespace(
   return {
     lookupLecturers: () =>
       http.request<LecturerOptionDto[]>('/classes/lookup/lecturers'),
+    listYears: () => http.request<number[]>('/classes/lookup/years'),
     list: (query?: ClassesListQuery) =>
       http.request<ClassWithDetailsDto[]>(buildClassesListPath(query)),
     getById: (id: string) =>
@@ -697,6 +707,13 @@ export function createQuizzesNamespace(
           { method: 'POST', body: dto },
         ),
       ),
+    updateLock: (id: string, dto: UpdateQuizLockRequestDto) =>
+      withAfterMutate(() =>
+        http.request<QuizListItemDto>(
+          `/quizzes/${encodeURIComponent(id)}/lock`,
+          { method: 'PATCH', body: dto },
+        ),
+      ),
     startAttempt: (id: string) =>
       withAfterMutate(() =>
         http.request<QuizAttemptRuntimeDto>(
@@ -886,12 +903,81 @@ export function createAnalyticsNamespace(
     exportGradesExcel: async (classId: string, fallbackFilename?: string) => {
       const result = await http.downloadProtectedFile(
         `/classes/${encodeURIComponent(classId)}/grades/export`,
-        fallbackFilename || `bang-diem-${classId}.xlsx`,
+        fallbackFilename || `bao-cao-hoan-thanh-${classId}.xlsx`,
       );
       if (result.kind === 'blob') {
         triggerBrowserBlobDownload(result.blob, result.filename);
       }
     },
+  };
+}
+
+export function createClassPostsNamespace(
+  http: HttpClient,
+  afterMutate?: () => Promise<void>,
+): ClassPostsProviderNamespace {
+  const withAfterMutate = async <T>(fn: () => Promise<T>): Promise<T> => {
+    const res = await fn();
+    if (afterMutate) {
+      await afterMutate();
+    }
+    return res;
+  };
+
+  return {
+    list: (classId: string, type?: ClassPostType) => {
+      const qs = type ? `?type=${encodeURIComponent(type)}` : '';
+      return http.request<ClassPostEntity[]>(
+        `/classes/${encodeURIComponent(classId)}/posts${qs}`,
+      );
+    },
+    create: (
+      classId: string,
+      dto: CreateClassPostRequestDto,
+      files?: File[],
+    ) =>
+      withAfterMutate(() => {
+        if (files && files.length > 0) {
+          const formData = new FormData();
+          formData.append('type', dto.type);
+          formData.append('title', dto.title);
+          formData.append('content', dto.content);
+          if (dto.deadline) {
+            formData.append('deadline', dto.deadline);
+          }
+          if (typeof dto.isPinned === 'boolean') {
+            formData.append('isPinned', String(dto.isPinned));
+          }
+          if (dto.externalLinks && dto.externalLinks.length > 0) {
+            formData.append('externalLinks', JSON.stringify(dto.externalLinks));
+          }
+          for (const file of files) {
+            formData.append('files', file);
+          }
+          return http.uploadFormData<ClassPostEntity>(
+            `/classes/${encodeURIComponent(classId)}/posts`,
+            formData,
+          );
+        }
+        return http.request<ClassPostEntity>(
+          `/classes/${encodeURIComponent(classId)}/posts`,
+          { method: 'POST', body: dto },
+        );
+      }),
+    update: (classId: string, postId: string, dto: UpdateClassPostRequestDto) =>
+      withAfterMutate(() =>
+        http.request<ClassPostEntity>(
+          `/classes/${encodeURIComponent(classId)}/posts/${encodeURIComponent(postId)}`,
+          { method: 'PATCH', body: dto },
+        ),
+      ),
+    remove: (classId: string, postId: string) =>
+      withAfterMutate(async () => {
+        await http.request<unknown>(
+          `/classes/${encodeURIComponent(classId)}/posts/${encodeURIComponent(postId)}`,
+          { method: 'DELETE' },
+        );
+      }),
   };
 }
 
@@ -947,6 +1033,7 @@ export class RestApiDataProvider implements IDataProvider {
   public readonly progress: ProgressProviderNamespace;
   public readonly quizzes: QuizzesProviderNamespace;
   public readonly assignments: AssignmentsProviderNamespace;
+  public readonly classPosts: ClassPostsProviderNamespace;
   public readonly analytics: AnalyticsProviderNamespace;
   public readonly auditLogs: AuditLogsProviderNamespace;
 
@@ -982,6 +1069,7 @@ export class RestApiDataProvider implements IDataProvider {
     this.progress = createProgressNamespace(this.http);
     this.quizzes = createQuizzesNamespace(this.http);
     this.assignments = createAssignmentsNamespace(this.http);
+    this.classPosts = createClassPostsNamespace(this.http);
     this.analytics = createAnalyticsNamespace(this.http);
     this.auditLogs = createAuditLogsNamespace(this.http);
   }

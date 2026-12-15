@@ -36,6 +36,15 @@ interface ClassFormModalProps {
   onSuccess: (saved: ClassWithDetailsDto) => void;
 }
 
+function parseYearFromTermCode(term: string): number | null {
+  const match = term.match(/(20\d{2}|19\d{2})/);
+  if (!match) {
+    return null;
+  }
+  const parsed = Number(match[1]);
+  return parsed >= 2000 && parsed <= 2100 ? parsed : null;
+}
+
 export function ClassFormModal({
   open,
   editingClass,
@@ -52,6 +61,8 @@ export function ClassFormModal({
   const [courseId, setCourseId] = useState('');
   const [lecturerId, setLecturerId] = useState('');
   const [termCode, setTermCode] = useState('2026-HK1');
+  const [year, setYear] = useState('2026');
+  const [yearManuallyEdited, setYearManuallyEdited] = useState(false);
   const [maxStudents, setMaxStudents] = useState('45');
   const [schedule, setSchedule] = useState('');
   const [description, setDescription] = useState('');
@@ -69,6 +80,10 @@ export function ClassFormModal({
       setCourseId(editingClass.courseId);
       setLecturerId(editingClass.lecturerId);
       setTermCode(editingClass.termCode);
+      const resolvedYear =
+        editingClass.year ?? parseYearFromTermCode(editingClass.termCode) ?? 2026;
+      setYear(String(resolvedYear));
+      setYearManuallyEdited(true);
       setMaxStudents(String(editingClass.maxStudents));
       setSchedule(editingClass.schedule ?? '');
       setDescription(editingClass.description ?? '');
@@ -78,6 +93,8 @@ export function ClassFormModal({
       setCourseId(courses[0]?.id ?? '');
       setLecturerId(lecturers[0]?.id ?? '');
       setTermCode('2026-HK1');
+      setYear('2026');
+      setYearManuallyEdited(false);
       setMaxStudents('45');
       setSchedule('');
       setDescription('');
@@ -112,6 +129,11 @@ export function ClassFormModal({
       setErrorMsg('Vui lòng nhập mã học kỳ.');
       return;
     }
+    const parsedYear = Number(year);
+    if (!Number.isFinite(parsedYear) || parsedYear < 2000 || parsedYear > 2100) {
+      setErrorMsg('Năm học phải nằm trong khoảng 2000 đến 2100.');
+      return;
+    }
     const parsedMax = Number(maxStudents);
     if (!Number.isFinite(parsedMax) || parsedMax < 1 || parsedMax > 500) {
       setErrorMsg('Sĩ số tối đa phải nằm trong khoảng 1 đến 500.');
@@ -124,6 +146,7 @@ export function ClassFormModal({
       if (editingClass) {
         saved = await provider.classes.update(editingClass.id, {
           name: name.trim(),
+          year: Math.round(parsedYear),
           lecturerId,
           maxStudents: Math.round(parsedMax),
           schedule: schedule.trim() || undefined,
@@ -136,6 +159,7 @@ export function ClassFormModal({
           name: name.trim(),
           courseId,
           termCode: termCode.trim(),
+          year: Math.round(parsedYear),
           lecturerId,
           maxStudents: Math.round(parsedMax),
           schedule: schedule.trim() || undefined,
@@ -192,7 +216,7 @@ export function ClassFormModal({
             </div>
           ) : null}
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Mã lớp học phần *
@@ -202,7 +226,7 @@ export function ClassFormModal({
                 disabled={Boolean(editingClass)}
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="VD: WEB101-2026-02"
+                placeholder="VD: WEB2601"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-500"
               />
             </div>
@@ -215,9 +239,35 @@ export function ClassFormModal({
                 type="text"
                 disabled={Boolean(editingClass)}
                 value={termCode}
-                onChange={(e) => setTermCode(e.target.value)}
+                onChange={(e) => {
+                  const nextTerm = e.target.value;
+                  setTermCode(nextTerm);
+                  if (!yearManuallyEdited) {
+                    const parsed = parseYearFromTermCode(nextTerm);
+                    if (parsed !== null) {
+                      setYear(String(parsed));
+                    }
+                  }
+                }}
                 placeholder="VD: 2026-HK1"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Năm học *
+              </label>
+              <input
+                type="number"
+                min={2000}
+                max={2100}
+                value={year}
+                onChange={(e) => {
+                  setYear(e.target.value);
+                  setYearManuallyEdited(true);
+                }}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -230,7 +280,7 @@ export function ClassFormModal({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="VD: Phát triển Web - Nhóm 02"
+              placeholder="VD: WEB2601"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>

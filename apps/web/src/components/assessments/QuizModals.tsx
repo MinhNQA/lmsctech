@@ -7,6 +7,7 @@ import {
   ClassWithDetailsDto,
   CourseEntity,
   QuizEntity,
+  QuizListItemDto,
   QuizOptionInputDto,
   QuizQuestionInputDto,
 } from '@lms/shared';
@@ -16,14 +17,19 @@ import {
   CheckCircle2,
   Copy,
   FileSpreadsheet,
+  Info,
   Loader2,
+  Lock,
   Plus,
+  Search,
   Trash2,
+  Unlock,
   Upload,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StatusBadge } from '@/components/shell/StatusBadge';
 import { useToast } from '@/components/shell/ToastProvider';
 import { useDataProvider } from '@/lib/data-provider/data-provider.context';
@@ -555,7 +561,7 @@ export function QuizFormModal({
           <div className="grid gap-3.5 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Chương áp dụng điều kiện xem video *
+                Chương học phần *
               </label>
               <select
                 value={chapterId}
@@ -580,7 +586,7 @@ export function QuizFormModal({
                 value={title}
                 disabled={isKeyEditMode}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="VD: Quiz Chương 1 — Kiến thức nền tảng"
+                placeholder="VD: Bài kiểm tra Chương 1 — Kiến thức nền tảng"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
               />
             </div>
@@ -768,7 +774,7 @@ export function QuizFormModal({
               <div className="mt-3 rounded-xl border border-sky-200 bg-sky-50/60 p-4 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-bold text-slate-900">
-                    Nhập câu hỏi hàng loạt từ CSV (/quizzes/import)
+                    Nhập câu hỏi hàng loạt từ tệp CSV
                   </p>
                   <div className="flex items-center gap-2">
                     <button
@@ -780,7 +786,7 @@ export function QuizFormModal({
                     </button>
                     <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
                       <Upload className="h-3 w-3" />
-                      <span>Chọn file .csv</span>
+                      <span>Chọn tệp .csv</span>
                       <input
                         type="file"
                         accept=".csv,text/csv"
@@ -844,7 +850,16 @@ export function QuizFormModal({
                         Câu {qIdx + 1}
                       </span>
                       {q.difficulty ? (
-                        <StatusBadge tone="neutral" label={q.difficulty} />
+                        <StatusBadge
+                          tone="neutral"
+                          label={
+                            q.difficulty === 'EASY'
+                              ? 'Dễ'
+                              : q.difficulty === 'HARD'
+                                ? 'Khó'
+                                : 'Trung bình'
+                          }
+                        />
                       ) : null}
                     </div>
                     {!isKeyEditMode && questions.length > 1 ? (
@@ -1371,6 +1386,275 @@ export function GrantExtraAttemptModal({
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               <span>Cấp thêm lượt</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 4. Quiz Lock Modal (Whole Class & Per-Student)                             */
+/* -------------------------------------------------------------------------- */
+
+interface QuizLockModalProps {
+  open: boolean;
+  quiz: QuizListItemDto;
+  enrollments: ClassEnrollmentItemDto[];
+  isClosed?: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+export function QuizLockModal({
+  open,
+  quiz,
+  enrollments,
+  isClosed = false,
+  onClose,
+  onSuccess,
+}: QuizLockModalProps) {
+  const toast = useToast();
+  const { provider, syncLocalCounts } = useDataProvider();
+
+  const [isLockedForClass, setIsLockedForClass] = useState(false);
+  const [lockedStudentIds, setLockedStudentIds] = useState<string[]>([]);
+  const [search, setSearch] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setIsLockedForClass(Boolean(quiz.isLockedForClass));
+      setLockedStudentIds(quiz.lockedStudentIds ? [...quiz.lockedStudentIds] : []);
+      setSearch('');
+    }
+  }, [open, quiz.isLockedForClass, quiz.lockedStudentIds]);
+
+  const filteredEnrollments = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return enrollments;
+    return enrollments.filter(
+      (en) =>
+        en.studentCode.toLowerCase().includes(q) ||
+        en.fullName.toLowerCase().includes(q) ||
+        en.email.toLowerCase().includes(q),
+    );
+  }, [enrollments, search]);
+
+  if (!open) {
+    return null;
+  }
+
+  const toggleStudentLock = (studentId: string) => {
+    setLockedStudentIds((prev) =>
+      prev.includes(studentId)
+        ? prev.filter((id) => id !== studentId)
+        : [...prev, studentId],
+    );
+  };
+
+  const handleLockAllFiltered = () => {
+    const targetIds = filteredEnrollments.map((en) => en.studentId);
+    setLockedStudentIds((prev) => Array.from(new Set([...prev, ...targetIds])));
+  };
+
+  const handleUnlockAll = () => {
+    if (!search.trim()) {
+      setLockedStudentIds([]);
+      return;
+    }
+    const visibleSet = new Set(filteredEnrollments.map((en) => en.studentId));
+    setLockedStudentIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isClosed) {
+      toast.error('Lớp học phần đã đóng, không thể thay đổi trạng thái khóa bài kiểm tra.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await provider.quizzes.updateLock(quiz.id, {
+        isLockedForClass,
+        lockedStudentIds,
+      });
+      syncLocalCounts();
+      toast.success(`Đã cập nhật cấu hình khóa cho bài kiểm tra "${quiz.title}".`);
+      onSuccess();
+      onClose();
+    } catch (error) {
+      toast.error(
+        error instanceof ClientApiError
+          ? error.message
+          : 'Không thể cập nhật trạng thái khóa bài kiểm tra.',
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Khóa bài kiểm tra trắc nghiệm"
+    >
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-brand-200 bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-brand-100 px-5 py-4">
+          <div>
+            <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <Lock className="h-4 w-4 text-brand-600" />
+              <span>Khóa bài kiểm tra trắc nghiệm</span>
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500">{quiz.title}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng hộp thoại"
+            className="rounded-lg p-1 text-slate-400 hover:bg-brand-50 hover:text-slate-700"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="flex flex-1 flex-col gap-4 overflow-y-auto p-5"
+        >
+          <div className="flex items-start gap-2.5 rounded-xl border border-sun-300 bg-sun-50 px-3.5 py-2.5 text-xs text-sun-800">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-sun-700" />
+            <span>
+              Tính năng khóa chỉ áp dụng cho bài kiểm tra trắc nghiệm. Video bài giảng luôn mở cho sinh viên.
+            </span>
+          </div>
+
+          {/* Whole class toggle */}
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50/40 p-3.5">
+            <div>
+              <p className="text-sm font-bold text-slate-900">
+                Khóa cả lớp học phần
+              </p>
+              <p className="text-xs text-slate-600">
+                Khi bật, toàn bộ sinh viên trong lớp tạm thời không thể bắt đầu hoặc làm bài kiểm tra này.
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={isLockedForClass}
+              onChange={(e) => setIsLockedForClass(e.target.checked)}
+              className="h-4 w-4 shrink-0 rounded border-brand-300 text-brand-600 focus:ring-brand-600"
+            />
+          </label>
+
+          {/* Per-student lock list */}
+          <div className="space-y-3 rounded-xl border border-brand-100 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <Users className="h-4 w-4 text-brand-600" />
+                <span>
+                  Khóa theo từng sinh viên ({lockedStudentIds.length}/{enrollments.length} đang khóa)
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleLockAllFiltered}
+                  disabled={filteredEnrollments.length === 0}
+                  className="inline-flex items-center gap-1 rounded-lg border border-sun-300 bg-sun-50 px-2.5 py-1 text-[11px] font-semibold text-sun-800 hover:bg-sun-100 disabled:opacity-50"
+                >
+                  <Lock className="h-3 w-3" />
+                  <span>Khóa tất cả SV chọn</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUnlockAll}
+                  disabled={lockedStudentIds.length === 0}
+                  className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-800 hover:bg-brand-50 disabled:opacity-50"
+                >
+                  <Unlock className="h-3 w-3" />
+                  <span>Mở khóa tất cả SV</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm sinh viên theo MSSV, họ tên hoặc email..."
+                className="w-full rounded-xl border border-brand-200 bg-brand-50/30 py-2 pl-9 pr-3 text-xs focus:border-brand-600 focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            {filteredEnrollments.length === 0 ? (
+              <p className="py-4 text-center text-xs text-slate-500">
+                {enrollments.length === 0
+                  ? 'Lớp chưa có sinh viên ghi danh.'
+                  : 'Không tìm thấy sinh viên phù hợp.'}
+              </p>
+            ) : (
+              <div className="max-h-60 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
+                {filteredEnrollments.map((en) => {
+                  const checked = lockedStudentIds.includes(en.studentId);
+                  return (
+                    <label
+                      key={en.studentId}
+                      className={`flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-xs transition ${
+                        checked ? 'bg-sun-50/70' : 'bg-white hover:bg-brand-50/40'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">
+                          {en.studentCode ? (
+                            <span className="mr-1.5 font-mono text-brand-700">
+                              {en.studentCode}
+                            </span>
+                          ) : null}
+                          {en.fullName}
+                        </p>
+                        <p className="truncate text-[11px] text-slate-500">{en.email}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {checked ? (
+                          <StatusBadge tone="sun" label="Đang khóa" />
+                        ) : (
+                          <StatusBadge tone="success" label="Được làm" />
+                        )}
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleStudentLock(en.studentId)}
+                          className="h-4 w-4 rounded border-brand-300 text-brand-600 focus:ring-brand-600"
+                        />
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-brand-100 pt-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              <span>Lưu cấu hình khóa</span>
             </button>
           </div>
         </form>

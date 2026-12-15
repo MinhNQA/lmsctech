@@ -18,6 +18,7 @@ import {
   Copy,
   Edit3,
   Eye,
+  Info,
   Loader2,
   Lock,
   Plus,
@@ -25,6 +26,8 @@ import {
   Send,
   ShieldAlert,
   Trash2,
+  Unlock,
+  UserCheck,
   UserPlus,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -34,6 +37,7 @@ import {
   DuplicateQuizModal,
   GrantExtraAttemptModal,
   QuizFormModal,
+  QuizLockModal,
 } from '@/components/assessments/QuizModals';
 import { EmptyState } from '@/components/shell/EmptyState';
 import { StatusBadge } from '@/components/shell/StatusBadge';
@@ -62,6 +66,8 @@ export default function LecturerClassQuizzesPage() {
 
   const [dupTarget, setDupTarget] = useState<QuizListItemDto | null>(null);
   const [grantTarget, setGrantTarget] = useState<QuizListItemDto | null>(null);
+  const [lockTarget, setLockTarget] = useState<QuizListItemDto | null>(null);
+  const [togglingLockId, setTogglingLockId] = useState<string | null>(null);
 
   const canAccess =
     currentUser?.role === UserRole.LECTURER ||
@@ -168,6 +174,42 @@ export default function LecturerClassQuizzesPage() {
     }
   };
 
+  const handleToggleClassLock = async (item: QuizListItemDto) => {
+    if (classInfo?.status === ClassStatus.CLOSED) {
+      toast.error('Lớp học phần đã đóng, không thể khóa hoặc mở khóa bài kiểm tra.');
+      return;
+    }
+    setTogglingLockId(item.id);
+    try {
+      await provider.quizzes.updateLock(item.id, {
+        isLockedForClass: !item.isLockedForClass,
+      });
+      syncLocalCounts();
+      toast.success(
+        !item.isLockedForClass
+          ? `Đã khóa bài kiểm tra "${item.title}" cho cả lớp.`
+          : `Đã mở khóa bài kiểm tra "${item.title}" cho cả lớp.`,
+      );
+      void fetchAll();
+    } catch (error) {
+      toast.error(
+        error instanceof ClientApiError
+          ? error.message
+          : 'Không thể cập nhật trạng thái khóa bài kiểm tra.',
+      );
+    } finally {
+      setTogglingLockId(null);
+    }
+  };
+
+  const handleOpenStudentLock = (item: QuizListItemDto) => {
+    if (classInfo?.status === ClassStatus.CLOSED) {
+      toast.error('Lớp học phần đã đóng, không thể thay đổi danh sách khóa sinh viên.');
+      return;
+    }
+    setLockTarget(item);
+  };
+
   if (currentUser && !canAccess) {
     return (
       <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
@@ -253,7 +295,7 @@ export default function LecturerClassQuizzesPage() {
             </h2>
             <p className="text-xs text-slate-600">
               Khóa học: <strong>{classInfo.courseTitle}</strong> ·{' '}
-              {quizzes.length} bài kiểm tra
+              {quizzes.length} bài kiểm tra · Tiêu chí đạt: điểm &gt; 50%
             </p>
           </div>
 
@@ -284,10 +326,17 @@ export default function LecturerClassQuizzesPage() {
             <Lock className="h-4 w-4 shrink-0 text-sun-700" />
             <span>
               <strong>Lớp đã đóng:</strong> Chế độ chỉ xem, không thể tạo mới,
-              chỉnh sửa hoặc xuất bản bài kiểm tra.
+              chỉnh sửa, xuất bản hoặc thay đổi khóa bài kiểm tra.
             </span>
           </div>
-        ) : null}
+        ) : (
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50/50 px-3.5 py-2 text-xs text-brand-800">
+            <Info className="h-4 w-4 shrink-0 text-brand-600" />
+            <span>
+              Sinh viên đạt bài kiểm tra khi điểm <strong>&gt; 50%</strong>. Video bài giảng luôn mở; giảng viên có thể chủ động khóa bài kiểm tra theo lớp hoặc từng sinh viên.
+            </span>
+          </div>
+        )}
       </section>
 
       {/* Quiz List */}
@@ -322,7 +371,16 @@ export default function LecturerClassQuizzesPage() {
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <StatusBadge tone="brand" label={q.chapterTitle} />
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {q.isLockedForClass ? (
+                        <StatusBadge tone="danger" label="Đã khóa cả lớp" />
+                      ) : null}
+                      {(q.lockedStudentIds?.length ?? 0) > 0 ? (
+                        <StatusBadge
+                          tone="sun"
+                          label={`Khóa ${q.lockedStudentIds?.length ?? 0} SV`}
+                        />
+                      ) : null}
                       {hasAttempts ? (
                         <StatusBadge
                           tone="warning"
@@ -369,6 +427,10 @@ export default function LecturerClassQuizzesPage() {
                         {new Date(q.closeAt).toLocaleString('vi-VN')}
                       </span>
                     </p>
+                    <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-brand-100 pt-2 text-[11px]">
+                      <StatusBadge tone="info" label="Đạt khi điểm > 50%" />
+                      <span className="text-slate-500">Video bài giảng luôn mở</span>
+                    </div>
                   </div>
                 </div>
 
@@ -426,6 +488,41 @@ export default function LecturerClassQuizzesPage() {
                     </button>
                   ) : null}
 
+                  <button
+                    type="button"
+                    disabled={togglingLockId === q.id}
+                    onClick={() => void handleToggleClassLock(q)}
+                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+                      isClosed
+                        ? 'border-slate-200 bg-slate-100 text-slate-500'
+                        : q.isLockedForClass
+                          ? 'border-brand-300 bg-brand-50 text-brand-800 hover:bg-brand-100'
+                          : 'border-sun-300 bg-sun-50 text-sun-800 hover:bg-sun-100'
+                    }`}
+                  >
+                    {togglingLockId === q.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : q.isLockedForClass ? (
+                      <Unlock className="h-3.5 w-3.5" />
+                    ) : (
+                      <Lock className="h-3.5 w-3.5" />
+                    )}
+                    <span>{q.isLockedForClass ? 'Mở khóa lớp' : 'Khóa cả lớp'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenStudentLock(q)}
+                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+                      isClosed
+                        ? 'border-slate-200 bg-slate-100 text-slate-500'
+                        : 'border-brand-200 bg-white text-brand-800 hover:bg-brand-50'
+                    }`}
+                  >
+                    <UserCheck className="h-3.5 w-3.5 text-brand-600" />
+                    <span>Khóa theo sinh viên</span>
+                  </button>
+
                   {!isClosed && !hasAttempts ? (
                     <button
                       type="button"
@@ -474,6 +571,18 @@ export default function LecturerClassQuizzesPage() {
           quizTitle={grantTarget.title}
           enrollments={enrollments}
           onClose={() => setGrantTarget(null)}
+          onSuccess={() => void fetchAll()}
+        />
+      ) : null}
+
+      {/* Quiz Lock Modal */}
+      {lockTarget ? (
+        <QuizLockModal
+          open={Boolean(lockTarget)}
+          quiz={lockTarget}
+          enrollments={enrollments}
+          isClosed={isClosed}
+          onClose={() => setLockTarget(null)}
           onSuccess={() => void fetchAll()}
         />
       ) : null}

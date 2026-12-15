@@ -12,6 +12,7 @@ import {
   createAuditLogsNamespace,
   createAuthNamespace,
   createClassesNamespace,
+  createClassPostsNamespace,
   createCoursesNamespace,
   createProgressNamespace,
   createQuizzesNamespace,
@@ -23,6 +24,7 @@ import {
   AuditLogsProviderNamespace,
   AuthProviderNamespace,
   ClassesProviderNamespace,
+  ClassPostsProviderNamespace,
   CoursesProviderNamespace,
   IDataProvider,
   ProgressProviderNamespace,
@@ -53,6 +55,7 @@ export class HybridLocalStorageDataProvider implements IDataProvider {
   public readonly progress: ProgressProviderNamespace;
   public readonly quizzes: QuizzesProviderNamespace;
   public readonly assignments: AssignmentsProviderNamespace;
+  public readonly classPosts: ClassPostsProviderNamespace;
   public readonly analytics: AnalyticsProviderNamespace;
   public readonly auditLogs: AuditLogsProviderNamespace;
 
@@ -135,6 +138,10 @@ export class HybridLocalStorageDataProvider implements IDataProvider {
     this.progress = createProgressNamespace(this.http, mirrorAfterMutation);
     this.quizzes = createQuizzesNamespace(this.http, mirrorAfterMutation);
     this.assignments = createAssignmentsNamespace(
+      this.http,
+      mirrorAfterMutation,
+    );
+    this.classPosts = createClassPostsNamespace(
       this.http,
       mirrorAfterMutation,
     );

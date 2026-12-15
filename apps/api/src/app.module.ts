@@ -9,6 +9,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AssignmentsModule } from './modules/assignments/assignments.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { ClassPostsModule } from './modules/class-posts/class-posts.module';
 import { ClassesModule } from './modules/classes/classes.module';
 import { CoursesModule } from './modules/courses/courses.module';
 import { ProgressModule } from './modules/progress/progress.module';
@@ -40,6 +41,7 @@ import { UsersModule } from './modules/users/users.module';
     UsersModule,
     CoursesModule,
     ClassesModule,
+    ClassPostsModule,
     ProgressModule,
     QuizzesModule,
     AssignmentsModule,

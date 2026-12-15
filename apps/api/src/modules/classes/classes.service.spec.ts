@@ -5,10 +5,12 @@ import {
   PayloadTooLargeException,
 } from '@nestjs/common';
 import {
+  AttemptStatus,
   ClassStatus,
   CourseStatus,
   MAX_CLASS_SUPPLEMENT_BYTES,
   type PublicUser,
+  QuizStatus,
   UserRole,
   UserStatus,
 } from '@lms/shared';
@@ -176,7 +178,8 @@ describe('ClassesService', () => {
     const sv1List = await classesService.list(student1);
     expect(sv1List).toHaveLength(1);
     expect(sv1List[0].id).toBe(class1.id);
-    expect(sv1List[0].studentProgressPercent).toBe(60);
+    expect(sv1List[0].year).toBe(2026);
+    expect(sv1List[0].studentProgressPercent).toBe(75);
 
     await expect(classesService.getById(class2.id, lecturer1)).rejects.toThrow(
       ForbiddenException,
@@ -350,5 +353,182 @@ describe('ClassesService', () => {
     await expect(
       classesService.update(cls.id, { maxStudents: 1 }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('derives year from termCode on create/update and filters list by year, status, and search', async () => {
+    const class2025 = await classesService.create({
+      code: 'CLS-2025',
+      name: 'Lớp Java Cơ Bản',
+      courseId: 'crs-1',
+      termCode: '2025-HK1',
+      lecturerId: lecturer1.id,
+      maxStudents: 30,
+    });
+    expect(class2025.year).toBe(2025);
+
+    const class2026Explicit = await classesService.create({
+      code: 'CLS-2026',
+      name: 'Lớp CTDL',
+      courseId: 'crs-1',
+      termCode: 'HK2-SPECIAL',
+      year: 2026,
+      lecturerId: lecturer2.id,
+      maxStudents: 30,
+    });
+    expect(class2026Explicit.year).toBe(2026);
+
+    const updatedTerm = await classesService.update(class2025.id, {
+      termCode: '2027-HK1',
+    });
+    expect(updatedTerm.termCode).toBe('2027-HK1');
+    expect(updatedTerm.year).toBe(2027);
+
+    await persistence.classes.updateById(class2026Explicit.id, {
+      status: ClassStatus.CLOSED,
+      closedAt: new Date().toISOString(),
+    });
+
+    const filtered2027Open = await classesService.list(
+      staffUser,
+      'java',
+      undefined,
+      ClassStatus.OPEN,
+      2027,
+    );
+    expect(filtered2027Open).toHaveLength(1);
+    expect(filtered2027Open[0].id).toBe(class2025.id);
+
+    const filteredByShortCode = await classesService.list(
+      staffUser,
+      'cls-2026',
+      undefined,
+      ClassStatus.CLOSED,
+      2026,
+    );
+    expect(filteredByShortCode).toHaveLength(1);
+    expect(filteredByShortCode[0].id).toBe(class2026Explicit.id);
+  });
+
+  it('returns sorted descending distinct years in listAvailableYears scoped by role', async () => {
+    const c2024 = await classesService.create({
+      code: 'CLS-Y24',
+      name: 'Lớp 2024',
+      courseId: 'crs-1',
+      termCode: '2024-HK1',
+      lecturerId: lecturer1.id,
+      maxStudents: 25,
+    });
+    await classesService.create({
+      code: 'CLS-Y26',
+      name: 'Lớp 2026',
+      courseId: 'crs-1',
+      termCode: '2026-HK1',
+      lecturerId: lecturer1.id,
+      maxStudents: 25,
+    });
+    await classesService.create({
+      code: 'CLS-Y25',
+      name: 'Lớp 2025',
+      courseId: 'crs-1',
+      termCode: '2025-HK2',
+      lecturerId: lecturer2.id,
+      maxStudents: 25,
+    });
+
+    await classesService.enrollStudent(c2024.id, { studentId: student1.id });
+
+    expect(await classesService.listAvailableYears(staffUser)).toEqual([2026, 2025, 2024]);
+    expect(await classesService.listAvailableYears(lecturer1)).toEqual([2026, 2024]);
+    expect(await classesService.listAvailableYears(student1)).toEqual([2024]);
+    expect(await classesService.listAvailableYears(student2)).toEqual([]);
+  });
+
+  it('computes studentProgressPercent using both 80% video gate and published quizzes', async () => {
+    const cls = await classesService.create({
+      code: 'CLS-COMP',
+      name: 'Lớp Hoàn Thành',
+      courseId: 'crs-1',
+      termCode: '2026-HK1',
+      lecturerId: lecturer1.id,
+      maxStudents: 20,
+    });
+    await classesService.enrollStudent(cls.id, { studentId: student1.id });
+
+    const now = new Date().toISOString();
+    await persistence.videoProgress.create({
+      id: 'vp-comp-1',
+      studentId: student1.id,
+      classId: cls.id,
+      courseId: 'crs-1',
+      chapterId: 'ch-1',
+      videoId: 'vid-1',
+      durationSec: 100,
+      watchedIntervals: [[0, 80]],
+      watchedSec: 80,
+      percent: 80,
+      lastPositionSec: 80,
+      updatedAt: now,
+    });
+
+    await persistence.quizzes.create({
+      id: 'qz-pub-1',
+      classId: cls.id,
+      chapterId: 'ch-1',
+      title: 'Quiz 1',
+      status: QuizStatus.PUBLISHED,
+      durationMin: 15,
+      openAt: now,
+      closeAt: now,
+      maxAttempts: 3,
+      shuffleQuestions: false,
+      shuffleOptions: false,
+      showAnswersPolicy: 'AFTER_SUBMIT',
+      extraAttemptGrants: [],
+      questions: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await persistence.quizzes.create({
+      id: 'qz-draft-1',
+      classId: cls.id,
+      chapterId: 'ch-1',
+      title: 'Draft Quiz',
+      status: QuizStatus.DRAFT,
+      durationMin: 15,
+      openAt: now,
+      closeAt: now,
+      maxAttempts: 3,
+      shuffleQuestions: false,
+      shuffleOptions: false,
+      showAnswersPolicy: 'AFTER_SUBMIT',
+      extraAttemptGrants: [],
+      questions: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    // Video >= 80% (1 unit) + 1 published quiz not passed (0 unit) => 50%
+    const beforePass = await classesService.getById(cls.id, student1);
+    expect(beforePass.studentProgressPercent).toBe(50);
+
+    await persistence.quizAttempts.create({
+      id: 'qa-1',
+      quizId: 'qz-pub-1',
+      classId: cls.id,
+      studentId: student1.id,
+      attemptNo: 1,
+      status: AttemptStatus.DA_NOP,
+      startedAt: now,
+      serverEndsAt: now,
+      submittedAt: now,
+      answers: [],
+      score: 7.5,
+      updatedAt: now,
+    });
+
+    // Video >= 80% (1 unit) + 1 published quiz passed (> 5) (1 unit) => 100%
+    const afterPass = await classesService.getById(cls.id, student1);
+    expect(afterPass.studentProgressPercent).toBe(100);
   });
 });
