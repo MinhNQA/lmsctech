@@ -319,7 +319,7 @@ export class SystemDemoService {
     await this.persistence.classes.create({
       id: 'cls-web101-01',
       code: 'WEB2601',
-      name: 'WEB2601',
+      name: 'Phát triển Web',
       courseId: 'crs-web101',
       subjectCode: 'WEB101',
       termCode: '2026-HK1',
@@ -339,7 +339,7 @@ export class SystemDemoService {
     await this.persistence.classes.create({
       id: 'cls-db201-ready',
       code: 'DB2601',
-      name: 'DB2601',
+      name: 'Cơ sở Dữ liệu',
       courseId: 'crs-db201',
       subjectCode: 'DB201',
       termCode: '2026-HK1',
@@ -359,7 +359,7 @@ export class SystemDemoService {
     await this.persistence.classes.create({
       id: 'cls-db2502-closed',
       code: 'DB2502',
-      name: 'DB2502',
+      name: 'Cơ sở Dữ liệu',
       courseId: 'crs-db201',
       subjectCode: 'DB201',
       termCode: '2025-HK2',

@@ -46,6 +46,7 @@ import {
   computeQuizBestScoreFromAttempts,
   extractYearFromTermCode,
   isQuizPassed,
+  normalizeClassTitle,
 } from '../../common/utils/completion.util';
 import {
   computeChapterWatchSummary,
@@ -221,7 +222,7 @@ export class AnalyticsService {
       courseItems.push({
         classId: cls.id,
         classCode: cls.code,
-        className: cls.name,
+        className: normalizeClassTitle(cls.name),
         courseTitle: course.title,
         lecturerName: lecturer?.fullName ?? '',
         year: extractYearFromTermCode(cls.termCode, cls.year),
@@ -837,6 +838,7 @@ export class AnalyticsService {
   ): ClassWithDetailsDto {
     return {
       ...cls,
+      name: normalizeClassTitle(cls.name),
       year: extractYearFromTermCode(cls.termCode, cls.year),
       courseTitle: course.title,
       courseCode: course.code,
@@ -950,7 +952,7 @@ export class AnalyticsService {
             return {
               classId: cls.id,
               classCode: cls.code,
-              className: cls.name,
+              className: normalizeClassTitle(cls.name),
               courseTitle: course.title,
               chapterId: chapter.id,
               chapterTitle: chapter.title,
@@ -998,7 +1000,7 @@ export class AnalyticsService {
         return {
           classId: cls.id,
           classCode: cls.code,
-          className: cls.name,
+          className: normalizeClassTitle(cls.name),
           courseTitle: course.title,
           chapterId: chapter.id,
           chapterTitle: chapter.title,
@@ -1023,7 +1025,7 @@ export class AnalyticsService {
         return {
           classId: cls.id,
           classCode: cls.code,
-          className: cls.name,
+          className: normalizeClassTitle(cls.name),
           courseTitle: course.title,
           chapterId: chapter.id,
           chapterTitle: chapter.title,

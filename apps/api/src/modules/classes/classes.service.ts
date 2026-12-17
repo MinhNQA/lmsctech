@@ -40,6 +40,7 @@ import {
   collectCourseVideos,
   computeClassCompletion,
   extractYearFromTermCode,
+  normalizeClassTitle,
 } from '../../common/utils/completion.util';
 import { validateSupplementFile } from '../../common/utils/file-validation.util';
 import { PersistenceRouterService } from '../../database/persistence-router.service';
@@ -155,6 +156,7 @@ export class ClassesService {
   ): ClassWithDetailsDto {
     return {
       ...cls,
+      name: normalizeClassTitle(cls.name),
       year: extractYearFromTermCode(cls.termCode, cls.year),
       courseTitle: course?.title ?? '',
       courseCode: course?.code ?? '',

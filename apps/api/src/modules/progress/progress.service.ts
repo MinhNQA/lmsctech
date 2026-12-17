@@ -31,6 +31,7 @@ import {
   collectCourseVideos,
   computeClassCompletion,
   extractYearFromTermCode,
+  normalizeClassTitle,
 } from '../../common/utils/completion.util';
 import { PersistenceRouterService } from '../../database/persistence-router.service';
 import {
@@ -274,7 +275,7 @@ export class ProgressService {
       summaries.push({
         classId: classEntity.id,
         classCode: classEntity.code,
-        className: classEntity.name,
+        className: normalizeClassTitle(classEntity.name),
         courseTitle: course.title,
         lecturerName: lecturer?.fullName ?? '',
         year: extractYearFromTermCode(classEntity.termCode, classEntity.year),
@@ -358,6 +359,7 @@ export class ProgressService {
     return {
       classInfo: {
         ...classEntity,
+        name: normalizeClassTitle(classEntity.name),
         year: extractYearFromTermCode(classEntity.termCode, classEntity.year),
         courseTitle: course.title,
         courseCode: course.code,

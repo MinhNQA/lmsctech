@@ -25,6 +25,14 @@ function roundToTwo(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+export function normalizeClassTitle(rawName: string): string {
+  const cleaned = rawName
+    .replace(/\s*[-–—]\s*nhóm\s+sẵn\s+sàng\s+đóng\s+lớp\s*$/iu, '')
+    .replace(/\s*nhóm\s+sẵn\s+sàng\s+đóng\s+lớp\s*$/iu, '')
+    .trim();
+  return cleaned || rawName;
+}
+
 export function extractYearFromTermCode(
   termCode: string | undefined,
   fallbackYear?: number,

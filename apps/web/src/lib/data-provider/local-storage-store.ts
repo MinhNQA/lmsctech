@@ -109,14 +109,30 @@ function safeReadJson<T>(storageKey: string): T | null {
   }
 }
 
+function normalizeClassTitle(rawName: string): string {
+  const cleaned = rawName
+    .replace(/\s*[-–—]\s*nhóm\s+sẵn\s+sàng\s+đóng\s+lớp\s*$/iu, '')
+    .replace(/\s*nhóm\s+sẵn\s+sàng\s+đóng\s+lớp\s*$/iu, '')
+    .trim();
+  return cleaned || rawName;
+}
+
 export function readCollection<K extends CollectionKey>(
   key: K,
 ): NonNullable<DemoSnapshotCollections[K]> {
   const storageKey = STORAGE_KEYS[key];
   const parsed = safeReadJson<NonNullable<DemoSnapshotCollections[K]>>(storageKey);
-  return Array.isArray(parsed)
-    ? parsed
-    : ([] as unknown as NonNullable<DemoSnapshotCollections[K]>);
+  if (!Array.isArray(parsed)) {
+    return [] as unknown as NonNullable<DemoSnapshotCollections[K]>;
+  }
+  if (key === 'classes') {
+    const normalized = (parsed as DemoSnapshotCollections['classes']).map((cls) => ({
+      ...cls,
+      name: normalizeClassTitle(cls.name) || cls.name,
+    }));
+    return normalized as unknown as NonNullable<DemoSnapshotCollections[K]>;
+  }
+  return parsed;
 }
 
 export function writeCollection<K extends CollectionKey>(

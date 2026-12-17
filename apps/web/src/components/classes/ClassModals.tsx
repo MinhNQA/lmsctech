@@ -280,7 +280,7 @@ export function ClassFormModal({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="VD: WEB2601"
+              placeholder="VD: Phát triển Web"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>

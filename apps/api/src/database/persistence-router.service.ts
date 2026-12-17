@@ -24,6 +24,7 @@ import {
   type VideoProgressEntity,
 } from '@lms/shared';
 import type { Connection } from 'mongoose';
+import { normalizeClassTitle } from '../common/utils/completion.util';
 import { DatabaseConnectionService } from './database-connection.service';
 import { MemoryRepository } from './memory.repository';
 import { MongooseRepository } from './mongoose.repository';
@@ -463,10 +464,14 @@ export class PersistenceRouterService implements OnModuleInit {
 
   async importSnapshot(payload: DemoSnapshotPayload): Promise<void> {
     const c = payload.collections;
+    const normalizedClasses = (c.classes ?? []).map((cls) => ({
+      ...cls,
+      name: normalizeClassTitle(cls.name),
+    }));
     await Promise.all([
       this.resolveTargetRepo('users').replaceAll(c.users ?? []),
       this.resolveTargetRepo('courses').replaceAll(c.courses ?? []),
-      this.resolveTargetRepo('classes').replaceAll(c.classes ?? []),
+      this.resolveTargetRepo('classes').replaceAll(normalizedClasses),
       this.resolveTargetRepo('enrollments').replaceAll(c.enrollments ?? []),
       this.resolveTargetRepo('video_progress').replaceAll(
         c.video_progress ?? [],
